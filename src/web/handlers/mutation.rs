@@ -58,8 +58,8 @@ impl Fields {
     }
 }
 
-fn csrf(ctx: &SessionCtx, f: &Fields) -> Result<(), Response> {
-    ctx.check_csrf(f.get("csrf")).map_err(IntoResponse::into_response)
+fn csrf(ctx: &SessionCtx, f: &Fields) -> AppResult<()> {
+    ctx.check_csrf(f.get("csrf"))
 }
 
 fn explorer_url(dn: &str, msg: &str) -> String {
@@ -121,8 +121,8 @@ pub async fn new_form(ctx: SessionCtx, Query(p): Query<ParentParam>) -> Response
 
 pub async fn create(ctx: SessionCtx, Form(pairs): Form<Vec<(String, String)>>) -> Response {
     let f = Fields(pairs);
-    if let Err(r) = csrf(&ctx, &f) {
-        return r;
+    if let Err(e) = csrf(&ctx, &f) {
+        return e.into_response();
     }
     let rows = f.rows("attr", "values");
     let result = async {
@@ -286,8 +286,8 @@ pub fn change_rows(before: &[(String, Vec<String>)], mods: &[ModSpec]) -> Vec<Ch
 
 pub async fn modify(ctx: SessionCtx, Form(pairs): Form<Vec<(String, String)>>) -> Response {
     let f = Fields(pairs);
-    if let Err(r) = csrf(&ctx, &f) {
-        return r;
+    if let Err(e) = csrf(&ctx, &f) {
+        return e.into_response();
     }
     if f.get("step") == "confirm" {
         return modify_confirm(ctx, &f).await;
@@ -419,8 +419,8 @@ pub async fn rename_form(ctx: SessionCtx, Query(p): Query<DnParam>) -> Response 
 
 pub async fn rename(ctx: SessionCtx, Form(pairs): Form<Vec<(String, String)>>) -> Response {
     let f = Fields(pairs);
-    if let Err(r) = csrf(&ctx, &f) {
-        return r;
+    if let Err(e) = csrf(&ctx, &f) {
+        return e.into_response();
     }
     if f.get("step") == "confirm" {
         return rename_confirm(ctx, &f).await;
@@ -531,8 +531,8 @@ pub async fn delete_form(ctx: SessionCtx, Query(p): Query<DnParam>) -> Response 
 
 pub async fn delete(ctx: SessionCtx, Form(pairs): Form<Vec<(String, String)>>) -> Response {
     let f = Fields(pairs);
-    if let Err(r) = csrf(&ctx, &f) {
-        return r;
+    if let Err(e) = csrf(&ctx, &f) {
+        return e.into_response();
     }
     let target = match dn::validate_dn(f.get("dn")) {
         Ok(d) => d,

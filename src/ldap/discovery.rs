@@ -21,7 +21,7 @@ impl RootDse {
     }
 }
 
-fn get_ci<'a>(e: &'a SearchEntry, name: &str) -> Vec<String> {
+fn get_ci(e: &SearchEntry, name: &str) -> Vec<String> {
     e.attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.clone()).unwrap_or_default()
 }
 

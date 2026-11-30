@@ -106,9 +106,9 @@ mod tests {
 
     #[test]
     fn size_limit_is_truncation_not_error() {
-        assert_eq!(classify_rc(0).unwrap(), false);
-        assert_eq!(classify_rc(4).unwrap(), true);
-        assert_eq!(classify_rc(11).unwrap(), true);
+        assert!(!classify_rc(0).unwrap());
+        assert!(classify_rc(4).unwrap());
+        assert!(classify_rc(11).unwrap());
         assert!(classify_rc(32).is_err());
     }
 

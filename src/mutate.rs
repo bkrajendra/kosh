@@ -92,13 +92,16 @@ pub fn is_protected_root(dn_str: &str, naming_contexts: &[String], base: Option<
     naming_contexts.iter().any(|nc| dn::eq_ignore_case(nc, dn_str)) || base.is_some_and(|b| dn::eq_ignore_case(b, dn_str))
 }
 
+/// Attribute name with its values, in display order.
+pub type AttrList = Vec<(String, Vec<String>)>;
+
 /// Validate a create-entry form: DN, objectClass lines and (attribute, values-text) rows.
 /// Duplicate attribute rows are merged; fully blank rows are ignored.
 pub fn parse_create(
     dn_text: &str,
     object_classes: &str,
     rows: &[(String, String)],
-) -> Result<(String, Vec<(String, Vec<String>)>), AppError> {
+) -> Result<(String, AttrList), AppError> {
     let dn_str = dn::validate_dn(dn_text)?;
     let mut attrs: Vec<(String, Vec<String>)> = vec![("objectClass".into(), parse_values(object_classes))];
     for (name, text) in rows {
