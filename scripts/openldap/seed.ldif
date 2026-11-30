@@ -1,0 +1,43 @@
+dn: dc=example,dc=org
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: Example Org
+dc: example
+
+dn: ou=people,dc=example,dc=org
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=example,dc=org
+objectClass: organizationalUnit
+ou: groups
+
+dn: ou=test,dc=example,dc=org
+objectClass: organizationalUnit
+ou: test
+description: Scratch area for create/modify/rename/delete tests
+
+dn: uid=jdoe,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+uid: jdoe
+cn: John Doe
+sn: Doe
+givenName: John
+mail: jdoe@example.org
+mail: john.doe@example.org
+userPassword: {SSHA}notARealHashButHiddenAnyway
+description: <script>alert(1)</script>
+jpegPhoto:: /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQ==
+
+dn: cn=Smith\, Alice,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+cn: Smith, Alice
+sn: Smith
+uid: asmith
+mail: asmith@example.org
+
+dn: cn=admins,ou=groups,dc=example,dc=org
+objectClass: groupOfNames
+cn: admins
+member: uid=jdoe,ou=people,dc=example,dc=org

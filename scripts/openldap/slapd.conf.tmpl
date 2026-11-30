@@ -1,0 +1,20 @@
+include /etc/openldap/schema/core.schema
+include /etc/openldap/schema/cosine.schema
+include /etc/openldap/schema/inetorgperson.schema
+include /etc/openldap/schema/nis.schema
+modulepath /usr/lib/openldap
+moduleload back_mdb.so
+pidfile /run/openldap/slapd.pid
+sizelimit 1000
+
+access to dn.base="" by * read
+access to dn.base="cn=Subschema" by * read
+access to * by users read by * none
+
+database mdb
+maxsize 104857600
+suffix "dc=example,dc=org"
+rootdn "cn=admin,dc=example,dc=org"
+rootpw __ROOTPW__
+directory /var/lib/openldap/openldap-data
+index objectClass eq
