@@ -9,7 +9,17 @@
     <p class="muted">Directory Explorer & Manager</p>
   </div>
   {% include "partials/alerts.html" %}
-  <form method="post" action="/connect" autocomplete="off">
+  <form method="post" action="/connect" autocomplete="off" data-remember-login>
+    <div class="group saved" id="saved-group" hidden>
+      <div class="group-row saved-row">
+        <label class="group-label" for="saved-connections">Saved</label>
+        <select id="saved-connections" aria-describedby="saved-hint">
+          <option value="">Choose a saved connection…</option>
+        </select>
+        <button type="button" class="btn btn-quiet btn-small" id="saved-forget" hidden>Forget</button>
+      </div>
+    </div>
+    <p class="sr-only" id="saved-hint">Fills in the URL, bind DN and base DN. Passwords are never saved.</p>
     <div class="group">
       <label class="group-row" for="url"><span class="group-label">LDAP URL</span>
         <input id="url" name="url" type="text" required placeholder="ldap://host:389" value="{{ url }}" spellcheck="false" autofocus></label>

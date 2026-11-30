@@ -213,6 +213,8 @@ pub struct AlertsFragment {
 
 /// Values shown in the explorer header on every authenticated page.
 pub struct HeaderView {
+    /// Normalised LDAP URL; exposed to the page so a successful login can be remembered.
+    pub url: String,
     pub host: String,
     pub bind_dn: String,
     pub base: Option<String>,
@@ -223,7 +225,7 @@ pub struct HeaderView {
 
 impl HeaderView {
     pub fn from(s: &Session) -> Self {
-        HeaderView { host: s.host.clone(), bind_dn: s.bind_dn.clone(), base: s.base_dn(), csrf: s.csrf.clone(), section: "browse" }
+        HeaderView { url: s.url.clone(), host: s.host.clone(), bind_dn: s.bind_dn.clone(), base: s.base_dn(), csrf: s.csrf.clone(), section: "browse" }
     }
 
     pub fn section(mut self, section: &'static str) -> Self {

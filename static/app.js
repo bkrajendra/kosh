@@ -82,4 +82,94 @@
     const tpl = document.getElementById(add.dataset.addRow);
     if (tpl) tpl.parentNode.insertBefore(tpl.content.cloneNode(true), tpl);
   });
+
+  // Saved connections. After a successful bind, the URL, bind DN and base DN
+  // (never the password) are kept in localStorage; the login page offers them
+  // in a picker. "Successful" means an authenticated page loaded after the
+  // login form was submitted from this tab.
+  const SAVED_KEY = 'kosh.connections';
+  const PENDING_KEY = 'kosh.pendingLogin';
+  const MAX_SAVED = 10;
+
+  function loadSaved() {
+    try {
+      const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(list)
+        ? list.filter((c) => c && typeof c.url === 'string' && typeof c.bindDn === 'string')
+        : [];
+    } catch (_) { return []; }
+  }
+  function storeSaved(list) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, MAX_SAVED))); } catch (_) { /* storage off */ }
+  }
+  function sameConn(a, b) {
+    return a.url.toLowerCase() === b.url.toLowerCase() && a.bindDn.toLowerCase() === b.bindDn.toLowerCase();
+  }
+
+  const conn = document.querySelector('.conn[data-conn-url]');
+  if (conn) {
+    let pending = null;
+    try { pending = sessionStorage.getItem(PENDING_KEY); } catch (_) { /* storage off */ }
+    // Wait for a base DN: right after login the user may still be choosing one.
+    if (pending && conn.dataset.connBase) {
+      const entry = { url: conn.dataset.connUrl, bindDn: conn.dataset.connBind, baseDn: conn.dataset.connBase };
+      storeSaved([entry].concat(loadSaved().filter((c) => !sameConn(c, entry))));
+      try { sessionStorage.removeItem(PENDING_KEY); } catch (_) { /* storage off */ }
+    }
+  }
+
+  const loginForm = document.querySelector('form[data-remember-login]');
+  if (loginForm) {
+    loginForm.addEventListener('submit', () => {
+      try { sessionStorage.setItem(PENDING_KEY, '1'); } catch (_) { /* storage off */ }
+    });
+
+    const group = document.getElementById('saved-group');
+    const select = document.getElementById('saved-connections');
+    const forget = document.getElementById('saved-forget');
+    const field = (name) => loginForm.elements.namedItem(name);
+
+    const describe = (c) => {
+      const host = c.url.replace(/^ldap:\/\//i, '');
+      return c.bindDn + ' @ ' + host + (c.baseDn ? ' · ' + c.baseDn : '');
+    };
+
+    const render = () => {
+      const list = loadSaved();
+      select.length = 1; // keep the placeholder option
+      const current = { url: field('url').value.trim(), bindDn: field('bind_dn').value.trim() };
+      list.forEach((c, i) => {
+        const opt = new Option(describe(c), String(i)); // text, never HTML
+        opt.title = describe(c);
+        select.add(opt);
+        if (current.url && sameConn(c, current)) select.value = String(i);
+      });
+      group.hidden = list.length === 0;
+      forget.hidden = select.value === '';
+      return list;
+    };
+
+    let saved = render();
+    if (saved.length && !field('url').value) select.focus();
+
+    select.addEventListener('change', () => {
+      const c = saved[Number(select.value)];
+      forget.hidden = !c;
+      if (!c) return;
+      field('url').value = c.url;
+      field('bind_dn').value = c.bindDn;
+      field('base_dn').value = c.baseDn || '';
+      field('password').value = '';
+      field('password').focus();
+    });
+
+    forget.addEventListener('click', () => {
+      const c = saved[Number(select.value)];
+      if (!c) return;
+      storeSaved(saved.filter((x) => !sameConn(x, c)));
+      select.value = '';
+      saved = render();
+      if (saved.length) select.focus(); else field('url').focus();
+    });
+  }
 })();

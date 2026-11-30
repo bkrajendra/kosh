@@ -250,3 +250,33 @@ async fn write_routes_redirect_without_session() {
         assert_eq!(app.clone().oneshot(get(uri)).await.unwrap().status(), StatusCode::SEE_OTHER, "{uri}");
     }
 }
+
+/// Authenticated pages expose the connection (never the password) so the
+/// login page's script can remember it in localStorage after a successful bind.
+#[tokio::test]
+async fn header_exposes_connection_for_saved_logins() {
+    let app = fake_app(&[]).await;
+    let res = app
+        .clone()
+        .oneshot(post_form(
+            "/connect",
+            None,
+            &[("url", "ldap://h:389"), ("bind_dn", "cn=nodse"), ("password", "pw-secret"), ("base_dn", "")],
+        ))
+        .await
+        .unwrap();
+    let cookie = session_cookie(&res).unwrap();
+    let html = body_string(app.clone().oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap()).await;
+    assert!(html.contains(r#"data-conn-url="ldap://h:389""#), "{html}");
+    assert!(html.contains(r#"data-conn-bind="cn=nodse""#));
+    assert!(html.contains(r#"data-conn-base="""#));
+    assert!(!html.contains("pw-secret"));
+}
+
+#[tokio::test]
+async fn login_page_has_saved_connection_picker_hidden_until_script_fills_it() {
+    let html = body_string(app().oneshot(get("/")).await.unwrap()).await;
+    assert!(html.contains(r#"id="saved-connections""#), "{html}");
+    assert!(html.contains(r#"<div class="group saved" id="saved-group" hidden>"#));
+    assert!(html.contains(r#"<form method="post" action="/connect" autocomplete="off" data-remember-login>"#));
+}

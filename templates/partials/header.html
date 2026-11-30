@@ -4,7 +4,7 @@
     <a href="/explorer"{% if header.section == "browse" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-sitemap"></use></svg>Browse</a>
     <a href="/search"{% if header.section == "search" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-magnifying-glass"></use></svg>Search</a>
   </nav>
-  <dl class="conn" aria-label="Connection">
+  <dl class="conn" aria-label="Connection" data-conn-url="{{ header.url }}" data-conn-bind="{{ header.bind_dn }}" data-conn-base="{% if let Some(b) = header.base %}{{ b }}{% endif %}">
     <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-server"></use></svg><span class="sr-only">Server</span></dt><dd><span class="status-dot" aria-hidden="true"></span>{{ header.host }}</dd></div>
     <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-user-shield"></use></svg><span class="sr-only">Bound as</span></dt><dd title="{{ header.bind_dn }}">{{ header.bind_dn }}</dd></div>
     <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-folder-tree"></use></svg><span class="sr-only">Base</span></dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %}</dd></div>

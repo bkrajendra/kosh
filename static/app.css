@@ -272,6 +272,9 @@ h1, h2, h3 { margin: 0; }
 .group-row input:focus { outline: none; }
 .group-row:focus-within { background: var(--tint-soft); }
 .group-choice { grid-template-columns: auto 1fr; cursor: pointer; }
+.saved-row { grid-template-columns: 7rem 1fr auto; }
+.saved-row [hidden] { display: none; }
+.saved-row select { cursor: pointer; text-overflow: ellipsis; }
 .group-choice input { accent-color: var(--tint); }
 
 input[type=text], input[type=password], input[type=number], select, textarea {
