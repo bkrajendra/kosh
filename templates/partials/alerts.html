@@ -1,0 +1,6 @@
+{% for a in alerts %}
+<div class="alert alert-{{ a.kind }}" role="{% if a.kind == "error" %}alert{% else %}status{% endif %}">
+  <p>{{ a.text }}</p>
+  {% if let Some(d) = a.detail %}<p class="alert-detail">Server diagnostic: <code>{{ d }}</code></p>{% endif %}
+</div>
+{% endfor %}

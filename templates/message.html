@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · LDAP Explorer{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ title }}</h1>
+  {% include "partials/alerts.html" %}
+  <p class="actions">
+    {% if relogin %}<a class="btn btn-primary" href="/">Log in again</a>
+    {% else %}<a class="btn" href="/explorer">Explorer</a>{% endif %}
+  </p>
+</section>
+{% endblock %}
