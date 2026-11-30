@@ -1,4 +1,4 @@
-// LDAP Explorer — progressive enhancement only. Every link and form also
+// Kosh — progressive enhancement only. Every link and form also
 // works without JavaScript. No inline scripts (CSP: default-src 'self').
 (function () {
   'use strict';
@@ -51,7 +51,7 @@
     const refresh = document.getElementById('tree-refresh');
     if (refresh) refresh.href = label.href;
     const h1 = pane.querySelector('h1');
-    if (h1) document.title = h1.textContent + ' · LDAP Explorer';
+    if (h1) document.title = h1.textContent + ' · Kosh';
     if (push) history.pushState({ dn: label.dataset.dn }, '', label.href);
     pane.scrollTop = 0;
   }

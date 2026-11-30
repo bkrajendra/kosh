@@ -1,5 +1,5 @@
 use clap::Parser;
-use ldap_explorer::{build_app, config::Config, state::AppState};
+use kosh::{build_app, config::Config, state::AppState};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -27,7 +27,7 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    tracing::info!("LDAP Explorer listening on http://{addr}");
+    tracing::info!("Kosh listening on http://{addr}");
     axum::serve(listener, build_app(state))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;

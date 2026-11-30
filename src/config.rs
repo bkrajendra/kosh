@@ -7,14 +7,14 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 #[derive(Debug, Clone, clap::Parser)]
-#[command(name = "ldap-explorer", version, about = "Browser-based LDAP directory explorer")]
+#[command(name = "kosh", version, about = "Rust based Directory Explorer and Manager")]
 pub struct Config {
     /// Interface to listen on. Non-loopback addresses also need --allow-remote.
     #[arg(long, env = "APP_HOST", default_value = "127.0.0.1")]
     pub host: IpAddr,
     #[arg(long, env = "APP_PORT", default_value_t = 8080)]
     pub port: u16,
-    /// tracing filter, e.g. `info` or `ldap_explorer=debug`.
+    /// tracing filter, e.g. `info` or `kosh=debug`.
     #[arg(long, env = "APP_LOG_LEVEL", default_value = "info")]
     pub log_level: String,
     /// Explicitly allow listening on a non-loopback interface (plain HTTP, plain LDAP).
@@ -69,7 +69,7 @@ mod tests {
     use clap::Parser;
 
     fn parse(args: &[&str]) -> Config {
-        let mut v = vec!["ldap-explorer"];
+        let mut v = vec!["kosh"];
         v.extend_from_slice(args);
         Config::parse_from(v)
     }

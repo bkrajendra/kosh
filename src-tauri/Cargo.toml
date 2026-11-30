@@ -1,19 +1,19 @@
 [package]
-name = "ldap-explorer-desktop"
+name = "kosh-desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LDAP Explorer desktop app (Tauri shell around the embedded web UI)"
+description = "Kosh desktop app (Tauri shell around the embedded web UI)"
 
 [[bin]]
-name = "ldap-explorer-desktop"
+name = "kosh-desktop"
 path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-ldap-explorer = { path = ".." }
+kosh = { path = ".." }
 axum = "0.8"
 clap = { version = "4", features = ["derive", "env"] }
 tauri = { version = "2", features = [] }

@@ -2,8 +2,8 @@
 //!   eval "$(scripts/openldap-test.sh)" && cargo test
 mod common;
 use common::ldap_env;
-use ldap_explorer::ldap::connection::{Authenticator, DirectBind, LdapLimits, LoginRequest};
-use ldap_explorer::ldap::{discovery, search};
+use kosh::ldap::connection::{Authenticator, DirectBind, LdapLimits, LoginRequest};
+use kosh::ldap::{discovery, search};
 
 #[tokio::test]
 async fn bind_with_bad_password_fails_49() {
@@ -67,19 +67,19 @@ async fn read_entry_splits_operational() {
     let Some(env) = ldap_env() else { return };
     let mut ldap = env.bind().await;
     let dn = format!("uid=jdoe,ou=people,{}", env.base);
-    let e = ldap_explorer::ldap::entry::read_entry(&mut ldap, &LdapLimits::default(), &dn).await.unwrap();
+    let e = kosh::ldap::entry::read_entry(&mut ldap, &LdapLimits::default(), &dn).await.unwrap();
     assert!(e.user.iter().any(|(k, v)| k == "mail" && v.len() == 2));
     assert!(e.operational.iter().any(|(k, _)| k.eq_ignore_ascii_case("createTimestamp")));
     assert!(e.user.iter().all(|(k, _)| !k.eq_ignore_ascii_case("createTimestamp")));
     assert!(e.binary.iter().any(|(k, _)| k == "jpegPhoto"));
-    let missing = ldap_explorer::ldap::entry::read_entry(&mut ldap, &LdapLimits::default(), &format!("uid=nobody,{}", env.base)).await;
+    let missing = kosh::ldap::entry::read_entry(&mut ldap, &LdapLimits::default(), &format!("uid=nobody,{}", env.base)).await;
     assert!(missing.unwrap_err().to_string().contains("No such object"));
 }
 
 mod web {
     use super::common::*;
     use axum::http::StatusCode;
-    use ldap_explorer::{build_app, state::AppState};
+    use kosh::{build_app, state::AppState};
     use tower::ServiceExt;
 
     pub async fn real_login(env: &LdapEnv) -> (axum::Router, String) {
@@ -120,12 +120,12 @@ mod web {
         }
     }
 
-    async fn read(env: &LdapEnv, dn: &str) -> Result<ldap_explorer::ldap::entry::EntryData, ldap_explorer::error::AppError> {
+    async fn read(env: &LdapEnv, dn: &str) -> Result<kosh::ldap::entry::EntryData, kosh::error::AppError> {
         let mut ldap = env.bind().await;
-        ldap_explorer::ldap::entry::read_entry(&mut ldap, &ldap_explorer::ldap::connection::LdapLimits::default(), dn).await
+        kosh::ldap::entry::read_entry(&mut ldap, &kosh::ldap::connection::LdapLimits::default(), dn).await
     }
 
-    fn values(e: &ldap_explorer::ldap::entry::EntryData, attr: &str) -> Vec<String> {
+    fn values(e: &kosh::ldap::entry::EntryData, attr: &str) -> Vec<String> {
         let mut v = e.user.iter().find(|(k, _)| k.eq_ignore_ascii_case(attr)).map(|(_, v)| v.clone()).unwrap_or_default();
         v.sort();
         v
@@ -144,7 +144,7 @@ mod web {
         let csrf = csrf(&app, &cookie).await;
 
         // create
-        let res = app.clone().oneshot(get_with_cookie(&format!("/entries/new?parent={}", ldap_explorer::web::view::q(&test_ou)), &cookie)).await.unwrap();
+        let res = app.clone().oneshot(get_with_cookie(&format!("/entries/new?parent={}", kosh::web::view::q(&test_ou)), &cookie)).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
         let res = app
             .clone()
@@ -162,7 +162,7 @@ mod web {
         assert_eq!(values(&read(&env, &created).await.unwrap(), "mail"), vec!["r1@x", "r2@x"]);
 
         // modify: remove+add mail values, replace sn, add description
-        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/edit?dn={}", ldap_explorer::web::view::q(&created)), &cookie)).await.unwrap()).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/edit?dn={}", kosh::web::view::q(&created)), &cookie)).await.unwrap()).await;
         assert!(html.contains("r1@x"), "{html}");
         let res = app
             .clone()
@@ -220,7 +220,7 @@ mod web {
         assert_eq!(values(&e, "cn"), vec!["Roundtrip Renamed"], "old RDN value deleted");
 
         // delete with confirmation
-        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/delete?dn={}", ldap_explorer::web::view::q(&moved)), &cookie)).await.unwrap()).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/delete?dn={}", kosh::web::view::q(&moved)), &cookie)).await.unwrap()).await;
         assert!(html.contains(&moved));
         let res = app.clone().oneshot(post_form("/entry/delete", Some(&cookie), &[("csrf", &csrf), ("dn", &moved)])).await.unwrap();
         assert_eq!(res.status(), StatusCode::BAD_REQUEST, "explicit confirmation required");
@@ -237,7 +237,7 @@ mod web {
         let (app, cookie) = real_login(&env).await;
         let csrf = csrf(&app, &cookie).await;
         let people = format!("ou=people,{}", env.base);
-        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/delete?dn={}", ldap_explorer::web::view::q(&people)), &cookie)).await.unwrap()).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/delete?dn={}", kosh::web::view::q(&people)), &cookie)).await.unwrap()).await;
         assert!(html.contains("child entries"), "{html}");
         let res = app.clone().oneshot(post_form("/entry/delete", Some(&cookie), &[("csrf", &csrf), ("dn", &people), ("confirm", "yes")])).await.unwrap();
         assert_eq!(res.status(), StatusCode::BAD_REQUEST);

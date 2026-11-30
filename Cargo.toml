@@ -12,11 +12,11 @@ members = [".", "src-tauri"]
 default-members = ["."]
 
 [package]
-name = "ldap-explorer"
+name = "kosh"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Single-binary, browser-based LDAP directory explorer"
+description = "Rust based Directory Explorer and Manager"
 
 [dependencies]
 askama = "0.16"

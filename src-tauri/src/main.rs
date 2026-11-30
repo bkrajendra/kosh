@@ -11,7 +11,7 @@ use std::error::Error;
 use std::net::{IpAddr, Ipv4Addr, TcpListener};
 
 use clap::Parser;
-use ldap_explorer::{build_app, config::Config, state::AppState};
+use kosh::{build_app, config::Config, state::AppState};
 use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
 use tracing_subscriber::EnvFilter;
 
@@ -20,14 +20,14 @@ fn main() {
         .setup(|app| {
             let url = start_server()?;
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("LDAP Explorer")
+                .title("Kosh")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(900.0, 600.0)
                 .build()?;
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running LDAP Explorer");
+        .expect("error while running Kosh");
 }
 
 /// Binds the embedded server before the window opens, so the first page load
@@ -35,7 +35,7 @@ fn main() {
 fn start_server() -> Result<Url, Box<dyn Error>> {
     // Same settings and environment variables as the server binary, except the
     // listen address: always loopback, always an OS-assigned free port.
-    let mut config = Config::parse_from(["ldap-explorer"]);
+    let mut config = Config::parse_from(["kosh"]);
     config.host = IpAddr::V4(Ipv4Addr::LOCALHOST);
     config.allow_remote = false;
 

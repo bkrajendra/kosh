@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           version=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.name == "ldap-explorer") | .version')
+            | jq -r '.packages[] | select(.name == "kosh") | .version')
           if [ -z "$version" ] || [ "$version" = "null" ]; then
             echo "::error::could not read the version from Cargo.toml"; exit 1
           fi
@@ -80,7 +80,7 @@ jobs:
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
               -f tag_name="$TAG" \
               -f target_commitish="$GITHUB_SHA" \
-              -f name="LDAP Explorer $TAG" \
+              -f name="Kosh $TAG" \
               -F draft=true \
               -F generate_release_notes=true \
               --jq .id)
@@ -133,7 +133,7 @@ jobs:
         run: npm install -g @tauri-apps/cli@^2
 
       - name: Generate app icons
-        run: tauri icon src-tauri/app-icon.svg -o src-tauri/icons
+        run: tauri icon src-tauri/app-icon.png -o src-tauri/icons
 
       - uses: tauri-apps/tauri-action@v0
         env:

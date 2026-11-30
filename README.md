@@ -1,4 +1,4 @@
-# Kosh - Rust Directory Explorer and Manager
+# Kosh - Rust based Directory Explorer and Manager
 
 A browser-based LDAP directory explorer in a single Rust binary. An administrator binds directly with a DN and password, then browses, searches, inspects, creates, modifies, renames/moves and deletes entries. It uses generic LDAP operations only, with no vendor-specific schema.
 
@@ -8,7 +8,7 @@ HTML templates, CSS, JavaScript and icons are compiled into the executable. Ther
 
 ```sh
 cargo build --release
-./target/release/ldap-explorer            # http://127.0.0.1:8080
+./target/release/kosh            # http://127.0.0.1:8080
 ```
 
 Open the page, then enter the LDAP URL (`ldap://host:port`), the bind DN, the password and, optionally, a base DN. If you leave the base DN empty, it is discovered from the Root DSE (`defaultNamingContext`, then `namingContexts`). If the server reports nothing, you are asked to enter one.
@@ -37,11 +37,24 @@ The bind password is never configurable. It is typed at login, held only by the 
 ## Docker
 
 ```sh
-docker build -t ldap-explorer .
-docker run --rm -p 127.0.0.1:8080:8080 ldap-explorer
+docker build -t kosh .
+docker run --rm -p 127.0.0.1:8080:8080 kosh
 ```
 
 Inside the container the app listens on `0.0.0.0` with `APP_ALLOW_REMOTE=true`, which is set explicitly in the image. Publish the port on localhost or a trusted network only.
+
+## Desktop app
+
+`src-tauri/` wraps the same server in a native window (Tauri 2). The app runs the server in-process on a random loopback port and opens it in the system WebView; the page gets no native API access.
+
+```sh
+npx @tauri-apps/cli icon src-tauri/app-icon.png -o src-tauri/icons   # once
+npx @tauri-apps/cli build
+```
+
+## Releases
+
+The version lives once, in `[workspace.package]` of the root `Cargo.toml`. On every push to `main`, `.github/workflows/release.yml` runs the tests and, if tag `v<version>` does not exist yet, builds the desktop app for macOS (Apple silicon, Intel), Linux (x64, ARM64) and Windows x64, then publishes a GitHub release with that tag. To release, bump the version and push.
 
 ## Security limitations of this release
 
@@ -57,7 +70,7 @@ Inside the container the app listens on `0.0.0.0` with `APP_ALLOW_REMOTE=true`, 
 cargo test                                   # unit + HTTP tests
 eval "$(scripts/openldap-test.sh)"           # throwaway OpenLDAP on 127.0.0.1:1389
 cargo test                                   # now also runs tests/ldap_integration.rs
-docker rm -f ldap-explorer-test-ldap
+docker rm -f kosh-test-ldap
 ```
 
 The integration suite runs the spec's Appendix B workflow end to end through the web routes: log in, browse, search, then create, modify, rename/move and delete an entry under `ou=test`.

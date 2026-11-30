@@ -5,14 +5,14 @@ use axum::body::Body;
 use axum::http::{Request, header};
 use clap::Parser;
 use http_body_util::BodyExt;
-use ldap_explorer::error::AppError;
-use ldap_explorer::ldap::connection::{Authenticated, Authenticator, BoxFuture, LdapLimits, LoginRequest};
-use ldap_explorer::ldap::discovery::RootDse;
-use ldap_explorer::{build_app, config::Config, state::AppState};
+use kosh::error::AppError;
+use kosh::ldap::connection::{Authenticated, Authenticator, BoxFuture, LdapLimits, LoginRequest};
+use kosh::ldap::discovery::RootDse;
+use kosh::{build_app, config::Config, state::AppState};
 use secrecy::ExposeSecret;
 
 pub fn config(args: &[&str]) -> Config {
-    let mut v = vec!["ldap-explorer"];
+    let mut v = vec!["kosh"];
     v.extend_from_slice(args);
     Config::parse_from(v)
 }
@@ -178,7 +178,7 @@ pub fn ldap_env() -> Option<LdapEnv> {
 
 impl LdapEnv {
     pub async fn bind(&self) -> ldap3::Ldap {
-        use ldap_explorer::ldap::connection::DirectBind;
+        use kosh::ldap::connection::DirectBind;
         let req = LoginRequest::new(&self.url, &self.bind_dn, &self.password, None);
         DirectBind::new(LdapLimits::default()).authenticate(&req).await.expect("bind").ldap
     }
