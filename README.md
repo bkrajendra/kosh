@@ -1,4 +1,4 @@
-# LDAP Explorer
+# Kosh - Rust Directory Explorer and Manager
 
 A browser-based LDAP directory explorer in a single Rust binary. An administrator binds directly with a DN and password, then browses, searches, inspects, creates, modifies, renames/moves and deletes entries. It uses generic LDAP operations only, with no vendor-specific schema.
 
