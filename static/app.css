@@ -525,6 +525,9 @@ table.data .values li + li { border-top: 0; padding-top: 0; margin-top: 0.125rem
 .update-ok { color: var(--green); width: 1rem; height: 1rem; }
 .update-notes { margin: 0; padding: 0.75rem 0.875rem; border-top: 1px solid var(--separator); font-family: var(--font); font-size: 0.8125rem; white-space: pre-wrap; color: var(--label-2); max-height: 14rem; overflow: auto; }
 .spinner { width: 0.875rem; height: 0.875rem; border-radius: 50%; border: 2px solid var(--fill-hover); border-top-color: var(--tint); animation: spin 0.8s linear infinite; }
+.btn .spinner { display: inline-block; border-color: rgba(255, 255, 255, 0.35); border-top-color: currentColor; }
+.btn.is-busy { cursor: progress; opacity: 0.85; }
+.btn.is-busy:active { transform: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 .recent-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }

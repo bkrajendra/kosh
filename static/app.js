@@ -269,4 +269,27 @@
       render();
     });
   }
+
+  // Submit buttons with data-busy-label show progress while the request runs
+  // (e.g. "Connecting…" while the LDAP bind happens). Double submits are
+  // ignored; the button resets if the page comes back from the back/forward cache.
+  document.addEventListener('submit', (ev) => {
+    const btn = ev.target.querySelector('button[type=submit][data-busy-label]');
+    if (!btn) return;
+    if (btn.classList.contains('is-busy')) { ev.preventDefault(); return; }
+    btn.dataset.idleHtml = btn.innerHTML;
+    btn.classList.add('is-busy');
+    btn.setAttribute('aria-busy', 'true');
+    const spin = document.createElement('span');
+    spin.className = 'spinner';
+    spin.setAttribute('aria-hidden', 'true');
+    btn.replaceChildren(spin, document.createTextNode(btn.dataset.busyLabel));
+  });
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('button.is-busy[data-idle-html]').forEach((btn) => {
+      btn.innerHTML = btn.dataset.idleHtml; // our own earlier markup
+      btn.classList.remove('is-busy');
+      btn.removeAttribute('aria-busy');
+    });
+  });
 })();

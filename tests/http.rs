@@ -280,3 +280,9 @@ async fn login_page_has_saved_connection_picker_hidden_until_script_fills_it() {
     assert!(html.contains(r#"<div class="group saved" id="saved-group" hidden>"#));
     assert!(html.contains(r#"<form method="post" action="/connect" autocomplete="off" data-remember-login>"#));
 }
+
+#[tokio::test]
+async fn login_button_announces_connecting_while_submitting() {
+    let html = body_string(app().oneshot(get("/")).await.unwrap()).await;
+    assert!(html.contains(r#"<button type="submit" class="btn btn-primary btn-block" data-busy-label="Connecting…">Connect</button>"#), "{html}");
+}

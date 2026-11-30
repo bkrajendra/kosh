@@ -32,7 +32,7 @@
       <label class="group-row" for="base_dn"><span class="group-label">Base DN</span>
         <input id="base_dn" name="base_dn" type="text" placeholder="Optional — discovered if empty" value="{{ base_dn }}" spellcheck="false"></label>
     </div>
-    <button type="submit" class="btn btn-primary btn-block">Connect</button>
+    <button type="submit" class="btn btn-primary btn-block" data-busy-label="Connecting…">Connect</button>
   </form>
   <p class="footnote"><span class="footnote-icon"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-triangle-exclamation"></use></svg></span> Unencrypted <code>ldap://</code> and plain HTTP. Use only on localhost or a trusted administration network.</p>
 </section>
