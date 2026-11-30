@@ -12,7 +12,7 @@ use axum::routing::{get, post};
 
 use crate::assets;
 use crate::state::AppState;
-use handlers::{auth, entry, mutation, search, tree};
+use handlers::{auth, entry, mutation, search, settings, tree};
 
 /// Maximum accepted request body (forms only; no uploads).
 pub const BODY_LIMIT: usize = 256 * 1024;
@@ -35,10 +35,15 @@ pub fn router(state: AppState) -> Router {
         .route("/entry/modify", post(mutation::modify))
         .route("/entry/rename", get(mutation::rename_form).post(mutation::rename))
         .route("/entry/delete", get(mutation::delete_form).post(mutation::delete))
+        .route("/settings", get(settings::page))
+        .route("/settings/update/check", post(settings::check_update))
+        .route("/settings/update/install", post(settings::install_update))
         .route("/healthz", get(healthz))
         .route("/static/app.css", get(assets::css))
         .route("/static/app.js", get(assets::js))
         .route("/static/icons.svg", get(assets::icons))
+        .route("/static/logo.png", get(assets::logo))
+        .route("/static/theme.js", get(assets::theme_js))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(mw::from_fn(middleware::origin_guard))
         .layer(mw::from_fn(security_headers))

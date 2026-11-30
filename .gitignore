@@ -3,3 +3,5 @@ target/
 .env
 src-tauri/icons/
 src-tauri/gen/
+.DS_Store
+*.dmg

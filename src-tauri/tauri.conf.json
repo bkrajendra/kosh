@@ -24,6 +24,21 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMyRDkwQjcyMzlERjA3MEYKUldRUEI5ODVjZ3Zad214bFVnUkptSEtyUlcvN20rMXZPWjFMeDNNQzJtbHZZcTdtQ2hDYUpKREIK",
+      "endpoints": [
+        "https://github.com/bkrajendra/kosh/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

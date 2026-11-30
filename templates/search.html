@@ -10,7 +10,12 @@
     </div>
   </div>
 
-  <form method="get" action="/search" class="panel search-form">
+  <form method="get" action="/search" class="panel search-form" data-search-history>
+    <div class="recent-row" id="recent-searches" hidden>
+      <label class="sr-only" for="recent-select">Recent searches</label>
+      <select id="recent-select"><option value="">Recent searches…</option></select>
+      <button type="button" class="btn btn-quiet btn-small" id="recent-clear">Clear history</button>
+    </div>
     <div class="fields">
       <div class="field">
         <label for="attr">Attribute</label>

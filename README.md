@@ -56,6 +56,23 @@ npx @tauri-apps/cli build
 
 The version lives once, in `[workspace.package]` of the root `Cargo.toml`. On every push to `main`, `.github/workflows/release.yml` runs the tests and, if tag `v<version>` does not exist yet, builds the desktop app for macOS (Apple silicon, Intel), Linux (x64, ARM64) and Windows x64, then publishes a GitHub release with that tag. To release, bump the version and push.
 
+### Auto-update and signing
+
+The desktop app checks `latest.json` on the newest GitHub release at startup and offers to install a newer version; **Settings → Updates** does the same on demand. Update bundles are verified against the public key in `src-tauri/tauri.conf.json`.
+
+Repository secrets used by the release workflow (each feature is skipped, with a warning, when its secrets are missing):
+
+| Secret | Purpose |
+|---|---|
+| `TAURI_SIGNING_PRIVATE_KEY` | Contents of the updater private key (`~/.tauri/kosh-updater.key`). Required for auto-update. Keep a backup: losing it means installed apps can no longer verify updates. |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Its password (empty if none). |
+| `APPLE_CERTIFICATE` | Base64 of your *Developer ID Application* certificate exported as `.p12`. |
+| `APPLE_CERTIFICATE_PASSWORD` | The `.p12` export password. |
+| `APPLE_SIGNING_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)`. |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Notarization: Apple ID email, an app-specific password, and your team ID. |
+
+Without the Apple secrets, macOS builds are ad-hoc signed: they open after *right-click → Open* or *System Settings → Privacy & Security → Open Anyway*.
+
 ## Security limitations of this release
 
 - Plain `ldap://` and plain HTTP: bind credentials cross the network unencrypted. Run the app on localhost or an isolated administration network only. Never expose it to the internet.

@@ -9,3 +9,4 @@ pub mod error;
 pub mod ldap;
 pub mod session;
 pub mod mutate;
+pub mod updates;

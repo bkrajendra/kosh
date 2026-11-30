@@ -135,13 +135,46 @@ jobs:
       - name: Generate app icons
         run: tauri icon src-tauri/app-icon.png -o src-tauri/icons
 
+      # Optional secrets. Each feature switches on only when its secrets exist,
+      # so a fork or a fresh repo still builds (unsigned, without auto-update).
+      - name: Configure signing
+        shell: bash
+        env:
+          TAURI_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$TAURI_KEY" ]; then
+            echo "UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: this release will not offer auto-update"
+          fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            if [ -n "$APPLE_CERTIFICATE" ]; then
+              # Only export what is set: Tauri treats an empty variable as present.
+              for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+                if [ -n "${!v}" ]; then echo "$v=${!v}" >> "$GITHUB_ENV"; fi
+              done
+              if [ -z "$APPLE_ID" ]; then echo "::warning::APPLE_ID is not set: macOS build is signed but not notarized"; fi
+            else
+              echo "::warning::APPLE_CERTIFICATE is not set: macOS build is ad-hoc signed only (Gatekeeper will warn)"
+            fi
+          fi
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: tauri
           releaseId: ${{ needs.create-release.outputs.id }}
-          args: --target ${{ matrix.target }}
+          args: --target ${{ matrix.target }} ${{ env.UPDATER_ARGS }}
+          includeUpdaterJson: true
 
   publish:
     name: Publish release

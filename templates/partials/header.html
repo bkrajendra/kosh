@@ -1,5 +1,5 @@
 <header class="toolbar">
-  <a class="brand" href="/explorer"><span class="brand-mark" aria-hidden="true"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-circle-nodes"></use></svg></span>Kosh</a>
+  <a class="brand" href="/explorer"><img class="brand-mark" src="/static/logo.png" alt="">Kosh</a>
   <nav class="segmented" aria-label="Sections">
     <a href="/explorer"{% if header.section == "browse" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-sitemap"></use></svg>Browse</a>
     <a href="/search"{% if header.section == "search" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-magnifying-glass"></use></svg>Search</a>
@@ -10,7 +10,8 @@
     <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-folder-tree"></use></svg><span class="sr-only">Base</span></dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %}</dd></div>
     <a href="/choose-base" class="conn-change">Change</a>
   </dl>
-  <form method="post" action="/logout" class="inline toolbar-end">
+  <a class="icon-btn toolbar-end{% if header.section == "settings" %} is-current{% endif %}" href="/settings" title="Settings" aria-label="Settings"{% if header.section == "settings" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#ui-gear"></use></svg></a>
+  <form method="post" action="/logout" class="inline">
     <input type="hidden" name="csrf" value="{{ header.csrf }}">
     <button type="submit" class="btn btn-quiet"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-right-from-bracket"></use></svg>Log out</button>
   </form>

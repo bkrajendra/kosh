@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use crate::config::Config;
 use crate::ldap::connection::{Authenticator, DirectBind, LdapLimits};
 use crate::session::SessionStore;
+use crate::updates::UpdateService;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -12,6 +13,8 @@ pub struct AppState {
     pub sessions: Arc<SessionStore>,
     pub auth: Arc<dyn Authenticator>,
     pub limits: LdapLimits,
+    /// Self-update support; only the desktop app provides one.
+    pub updates: Option<Arc<dyn UpdateService>>,
 }
 
 impl AppState {
@@ -24,7 +27,12 @@ impl AppState {
     pub fn with_auth(config: Config, auth: Arc<dyn Authenticator>) -> Self {
         let limits = LdapLimits::from_config(&config);
         let sessions = Arc::new(SessionStore::new(config.session_idle(), config.session_absolute()));
-        AppState { config: Arc::new(config), sessions, auth, limits }
+        AppState { config: Arc::new(config), sessions, auth, limits, updates: None }
+    }
+
+    pub fn with_updates(mut self, updates: Arc<dyn UpdateService>) -> Self {
+        self.updates = Some(updates);
+        self
     }
 
     /// Periodically expire sessions and close their LDAP connections.

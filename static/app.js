@@ -172,4 +172,101 @@
       if (saved.length) select.focus(); else field('url').focus();
     });
   }
+
+  // Appearance (Settings). theme.js applies the saved choice before paint.
+  const picker = document.querySelector('[data-theme-picker]');
+  if (picker) {
+    let current = 'system';
+    try { current = localStorage.getItem('kosh.theme') || 'system'; } catch (_) { /* storage off */ }
+    const radio = picker.querySelector('input[value="' + current + '"]');
+    if (radio) radio.checked = true;
+    picker.addEventListener('change', (ev) => {
+      const v = ev.target.value;
+      try {
+        if (v === 'system') localStorage.removeItem('kosh.theme'); else localStorage.setItem('kosh.theme', v);
+      } catch (_) { /* storage off */ }
+      if (v === 'system') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = v;
+    });
+  }
+
+  // Search history, per connection: every search that ran is kept (newest
+  // first, up to 20) and can be loaded back into the form from "Recent".
+  const searchForm = document.querySelector('form[data-search-history]');
+  if (searchForm && conn) {
+    const HISTORY_KEY = 'kosh.searchHistory:' + (conn.dataset.connUrl + '|' + conn.dataset.connBind).toLowerCase();
+    const FIELDS = ['attr', 'match', 'value', 'filter', 'base', 'scope', 'limit'];
+    const MAX_HISTORY = 20;
+    const box = document.getElementById('recent-searches');
+    const select = document.getElementById('recent-select');
+    const clear = document.getElementById('recent-clear');
+
+    const load = () => {
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return Array.isArray(list) ? list.filter((q) => typeof q === 'string') : [];
+      } catch (_) { return []; }
+    };
+    const store = (list) => {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX_HISTORY))); } catch (_) { /* storage off */ }
+    };
+    const normalise = (params) => {
+      const out = new URLSearchParams();
+      FIELDS.forEach((f) => { const v = (params.get(f) || '').trim(); if (v) out.set(f, v); });
+      return out;
+    };
+    const describe = (p) => {
+      const what = p.get('filter') || ((p.get('attr') || 'any') + ' ' + (p.get('match') || 'contains') + ' "' + (p.get('value') || '') + '"');
+      const scope = { base: 'base', one: 'one level', sub: 'subtree' }[p.get('scope')] || 'subtree';
+      return what + ' · ' + scope + (p.get('base') ? ' · ' + p.get('base') : '');
+    };
+
+    // Record the search this page just ran.
+    const ran = normalise(new URLSearchParams(window.location.search));
+    if (ran.get('value') || ran.get('filter')) {
+      const q = ran.toString();
+      store([q].concat(load().filter((x) => x !== q)));
+    }
+
+    let history = [];
+    const render = () => {
+      history = load();
+      select.length = 1;
+      history.forEach((q, i) => {
+        const text = describe(new URLSearchParams(q));
+        const opt = new Option(text, String(i)); // text, never HTML
+        opt.title = text;
+        select.add(opt);
+      });
+      box.hidden = history.length === 0;
+    };
+    render();
+
+    select.addEventListener('change', () => {
+      const q = history[Number(select.value)];
+      if (q === undefined) return;
+      const p = new URLSearchParams(q);
+      FIELDS.forEach((f) => {
+        const el = searchForm.elements.namedItem(f);
+        if (!el) return;
+        const v = p.get(f) || '';
+        if (el instanceof RadioNodeList) {
+          const want = v || 'sub';
+          Array.from(el).forEach((r) => { r.checked = r.value === want; });
+        } else if (el.tagName === 'SELECT') {
+          el.value = v || el.options[0].value;
+        } else if ((f !== 'limit' && f !== 'base') || v) {
+          el.value = v;
+        }
+      });
+      select.value = '';
+      const value = searchForm.elements.namedItem(p.get('filter') ? 'filter' : 'value');
+      if (value) value.focus();
+    });
+
+    clear.addEventListener('click', () => {
+      try { localStorage.removeItem(HISTORY_KEY); } catch (_) { /* storage off */ }
+      render();
+    });
+  }
 })();

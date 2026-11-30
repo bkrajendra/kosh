@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{% block title %}Kosh{% endblock %}</title>
+<link rel="icon" href="/static/logo.png">
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/theme.js"></script>
 <script src="/static/app.js" defer></script>
 </head>
 <body>
 {% block header %}
-<header class="toolbar toolbar-plain"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-circle-nodes"></use></svg></span>Kosh</a></header>
+{% include "partials/plain_header.html" %}
 {% endblock %}
 <main class="{% block main_class %}page{% endblock %}">
 {% block content %}{% endblock %}

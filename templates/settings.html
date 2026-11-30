@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Settings · Kosh{% endblock %}
+{% block header %}{% if let Some(header) = header %}{% include "partials/header.html" %}{% else %}{% include "partials/plain_header.html" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <div class="page-head">
+    <div>
+      <h1 class="title-large">Settings</h1>
+    </div>
+  </div>
+
+  {% include "partials/alerts.html" %}
+
+  <h2 class="group-caption">Appearance</h2>
+  <div class="group">
+    <div class="group-row">
+      <span class="group-label" id="theme-label">Theme</span>
+      <div class="segmented segmented-form" role="radiogroup" aria-labelledby="theme-label" data-theme-picker>
+        <label><input type="radio" name="theme" value="system" checked><span>System</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      </div>
+    </div>
+  </div>
+  <p class="group-footer">Saved on this device. Without JavaScript, Kosh follows the system setting.</p>
+
+  <h2 class="group-caption">About</h2>
+  <div class="group about">
+    <div class="about-head">
+      <img class="about-logo" src="/static/logo.png" alt="">
+      <div>
+        <p class="about-name">Kosh</p>
+        <p class="muted">Rust based Directory Explorer and Manager</p>
+        <p class="muted mono">Version {{ version }}</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="group-caption">Updates</h2>
+  <div class="group update">
+    {% if can_update %}
+      {% match update %}
+      {% when UpdateView::Idle %}
+        <div class="update-row">
+          <p class="update-text">Kosh checks for a new version when it starts.</p>
+          <form method="post" action="/settings/update/check" class="inline"><button type="submit" class="btn btn-small"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-rotate-right"></use></svg>Check for updates</button></form>
+        </div>
+      {% when UpdateView::UpToDate %}
+        <div class="update-row">
+          <p class="update-text"><svg class="fa update-ok" aria-hidden="true"><use href="/static/icons.svg#fa-circle-check"></use></svg>Kosh is up to date.</p>
+          <form method="post" action="/settings/update/check" class="inline"><button type="submit" class="btn btn-small"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-rotate-right"></use></svg>Check again</button></form>
+        </div>
+      {% when UpdateView::Available { version, notes } %}
+        <div class="update-row">
+          <p class="update-text"><strong>Kosh {{ version }} is available.</strong> <span class="muted">You have {{ self.version }}.</span></p>
+          <form method="post" action="/settings/update/install" class="inline"><button type="submit" class="btn btn-primary btn-small"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-download"></use></svg>Install and restart</button></form>
+        </div>
+        {% if let Some(n) = notes %}<pre class="update-notes">{{ n }}</pre>{% endif %}
+      {% when UpdateView::Installing %}
+        <div class="update-row">
+          <p class="update-text"><span class="spinner" aria-hidden="true"></span>Downloading the update. Kosh will restart when it is installed.</p>
+        </div>
+      {% endmatch %}
+    {% else %}
+      <div class="update-row">
+        <p class="update-text">This is the web server build. Download new versions from <a href="{{ releases_url }}" rel="noopener" target="_blank">GitHub releases</a>.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
