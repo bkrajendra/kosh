@@ -70,9 +70,13 @@ impl Authenticator for FakeAuth {
     }
 }
 
+/// The fake socket never answers LDAP requests, so pages that query the
+/// directory wait for the operation timeout; keep it short in tests.
 pub async fn fake_app(args: &[&str]) -> axum::Router {
     let auth = FakeAuth::start().await;
-    build_app(AppState::with_auth(config(args), auth))
+    let mut all = vec!["--ldap-operation-timeout-seconds", "1"];
+    all.extend_from_slice(args);
+    build_app(AppState::with_auth(config(&all), auth))
 }
 
 pub fn get(uri: &str) -> Request<Body> {

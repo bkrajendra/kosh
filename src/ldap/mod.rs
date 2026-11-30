@@ -2,5 +2,6 @@
 pub mod connection;
 pub mod discovery;
 pub mod dn;
+pub mod entry;
 pub mod filter;
 pub mod search;

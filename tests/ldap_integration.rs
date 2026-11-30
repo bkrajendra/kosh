@@ -61,3 +61,80 @@ async fn search_truncates_at_limit() {
         assert!(out.truncated, "paged={paged}");
     }
 }
+
+#[tokio::test]
+async fn read_entry_splits_operational() {
+    let Some(env) = ldap_env() else { return };
+    let mut ldap = env.bind().await;
+    let dn = format!("uid=jdoe,ou=people,{}", env.base);
+    let e = ldap_explorer::ldap::entry::read_entry(&mut ldap, &LdapLimits::default(), &dn).await.unwrap();
+    assert!(e.user.iter().any(|(k, v)| k == "mail" && v.len() == 2));
+    assert!(e.operational.iter().any(|(k, _)| k.eq_ignore_ascii_case("createTimestamp")));
+    assert!(e.user.iter().all(|(k, _)| !k.eq_ignore_ascii_case("createTimestamp")));
+    assert!(e.binary.iter().any(|(k, _)| k == "jpegPhoto"));
+    let missing = ldap_explorer::ldap::entry::read_entry(&mut ldap, &LdapLimits::default(), &format!("uid=nobody,{}", env.base)).await;
+    assert!(missing.unwrap_err().to_string().contains("No such object"));
+}
+
+mod web {
+    use super::common::*;
+    use axum::http::StatusCode;
+    use ldap_explorer::{build_app, state::AppState};
+    use tower::ServiceExt;
+
+    pub async fn real_login(env: &LdapEnv) -> (axum::Router, String) {
+        let app = build_app(AppState::new(config(&[])));
+        let res = app
+            .clone()
+            .oneshot(post_form(
+                "/connect",
+                None,
+                &[("url", &env.url), ("bind_dn", &env.bind_dn), ("password", &env.password), ("base_dn", "")],
+            ))
+            .await
+            .unwrap();
+        assert_eq!(location(&res), "/explorer");
+        (app, session_cookie(&res).unwrap())
+    }
+
+    pub fn frag(uri: &str, cookie: &str) -> axum::http::Request<axum::body::Body> {
+        let mut r = get_with_cookie(uri, cookie);
+        r.headers_mut().insert("x-fragment", "1".parse().unwrap());
+        r
+    }
+
+    #[tokio::test]
+    async fn explorer_flow_lists_children() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap()).await;
+        assert!(html.contains(">people<"), "base children rendered: {html}");
+        assert!(!html.contains(">jdoe<"), "grandchildren not loaded at login");
+
+        let res = app.clone().oneshot(frag("/tree/children?dn=ou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg", &cookie)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let html = body_string(res).await;
+        assert!(html.contains(">jdoe<") && html.contains(">Smith, Alice<"), "{html}");
+        assert!(!html.contains("<html"), "fragment only");
+
+        let res = app.clone().oneshot(frag("/entry?dn=uid%3Djdoe%2Cou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg", &cookie)).await.unwrap();
+        let html = body_string(res).await;
+        assert!(html.contains("jdoe@example.org") && html.contains("john.doe@example.org"));
+        assert!(html.contains("inetOrgPerson"));
+        assert!(html.contains("jpegPhoto"));
+        assert!(!html.contains("notARealHash"), "password hidden");
+        assert!(!html.contains("<script>alert"), "escaped");
+
+        // deep link renders the path to the entry
+        let html = body_string(app.clone().oneshot(get_with_cookie("/explorer?dn=uid%3Djdoe%2Cou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg", &cookie)).await.unwrap()).await;
+        assert!(html.contains(">jdoe<") && html.contains("john.doe@example.org"));
+
+        let res = app.clone().oneshot(get_with_cookie("/entry/binary?dn=uid%3Djdoe%2Cou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg&attr=jpegPhoto&i=0", &cookie)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(res.headers()["content-type"], "application/octet-stream");
+        assert!(res.headers()["content-disposition"].to_str().unwrap().starts_with("attachment"));
+
+        let res = app.clone().oneshot(frag("/entry?dn=uid%3Dnobody%2Cdc%3Dexample%2Cdc%3Dorg", &cookie)).await.unwrap();
+        assert!(body_string(res).await.contains("No such object"));
+    }
+}

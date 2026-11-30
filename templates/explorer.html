@@ -1,5 +1,16 @@
 {% extends "base.html" %}
+{% block title %}{% if let Some(e) = entry %}{{ e.label }} · {% endif %}LDAP Explorer{% endblock %}
 {% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block main_class %}explorer{% endblock %}
 {% block content %}
-{% include "partials/alerts.html" %}
+<aside class="pane tree-pane" aria-label="Directory tree">
+  <div class="pane-head">
+    <h2>Directory</h2>
+    <a class="btn btn-small" href="{{ refresh_href }}" id="tree-refresh">Refresh</a>
+  </div>
+  <nav id="tree">{{ tree_html|safe }}</nav>
+</aside>
+<section class="pane entry-pane" id="entry-pane" aria-live="polite">
+  {% include "partials/entry_details.html" %}
+</section>
 {% endblock %}

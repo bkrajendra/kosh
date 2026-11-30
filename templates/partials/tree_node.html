@@ -1,0 +1,13 @@
+<ul class="tree" role="group">
+{% for n in nodes %}
+<li class="node kind-{{ n.kind_class }}">
+  <div class="node-row{% if n.selected %} is-selected{% endif %}">
+    {% if n.expandable %}<a class="tree-toggle" href="{{ n.href }}" data-children="{{ n.children_href }}" aria-expanded="{% if n.children_html.is_some() %}true{% else %}false{% endif %}" aria-label="Expand {{ n.label }}"></a>{% else %}<span class="tree-spacer" aria-hidden="true"></span>{% endif %}
+    <a class="tree-label" href="{{ n.href }}" data-dn="{{ n.dn }}" title="{{ n.dn }}"><span class="kind-icon" aria-hidden="true"></span><span class="tree-text">{{ n.label }}</span></a>
+  </div>
+  {% if let Some(c) = n.children_html %}{{ c|safe }}{% endif %}
+</li>
+{% endfor %}
+{% if nodes.is_empty() %}<li class="tree-note">No child entries</li>{% endif %}
+{% if truncated %}<li class="tree-note tree-warn">Showing the first {{ limit }} entries — more exist. Use Search to find specific entries.</li>{% endif %}
+</ul>

@@ -1,0 +1,63 @@
+{% include "partials/alerts.html" %}
+{% if let Some(e) = entry %}
+<article class="entry" data-dn="{{ e.dn }}">
+  <header class="entry-head">
+    <div class="entry-title">
+      <span class="badge kind-{{ e.kind_class }}"><span class="kind-icon" aria-hidden="true"></span>{{ e.kind_label }}</span>
+      <h1>{{ e.label }}</h1>
+      <p class="dn"><code>{{ e.dn }}</code></p>
+    </div>
+    <nav class="entry-actions" aria-label="Entry actions">
+      <a class="btn" href="/entries/new?parent={{ e.dn_q }}">New child</a>
+      <a class="btn" href="/entry/edit?dn={{ e.dn_q }}">Edit</a>
+      <a class="btn" href="/entry/rename?dn={{ e.dn_q }}">Rename / Move</a>
+      {% if e.is_root %}<span class="btn btn-disabled" title="The naming-context root cannot be deleted from this tool">Delete</span>
+      {% else %}<a class="btn btn-danger" href="/entry/delete?dn={{ e.dn_q }}">Delete</a>{% endif %}
+    </nav>
+  </header>
+
+  <section class="attr-section">
+    <h2>Object classes</h2>
+    <ul class="chips">{% for oc in e.object_classes %}<li>{{ oc }}</li>{% endfor %}{% if e.object_classes.is_empty() %}<li class="muted">not returned</li>{% endif %}</ul>
+  </section>
+
+  <section class="attr-section">
+    <h2>Attributes <span class="count">{{ e.attrs.len() }}</span></h2>
+    <table class="attrs">
+      <tbody>
+      {% for a in e.attrs %}
+        <tr>
+          <th scope="row">{{ a.name }}{% if a.count > 1 %} <span class="count">{{ a.count }}</span>{% endif %}</th>
+          <td>{% if a.masked %}<span class="masked">•••••• hidden ({{ a.count }} value{% if a.count != 1 %}s{% endif %})</span>
+            {% else %}<ul class="values">{% for v in a.values %}<li>{% if let Some(href) = v.link %}<a href="{{ href }}" class="dn-link">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      {% for b in e.binary %}
+        <tr>
+          <th scope="row">{{ b.name }} <span class="tag">binary</span></th>
+          <td><ul class="values">{% for v in b.values %}<li class="binary">
+            <span class="size">{{ v.size }} bytes</span>
+            <code class="hex">{{ v.hex_preview }}{% if v.more %} …{% endif %}</code>
+            <a href="{{ v.href }}" class="link-small">Download</a></li>{% endfor %}</ul></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Attributes not listed were not returned by the server — they may be absent, or not readable with the current bind.</p>
+  </section>
+
+  {% if !e.operational.is_empty() %}
+  <details class="attr-section operational">
+    <summary><h2>Operational attributes <span class="count">{{ e.operational.len() }}</span></h2></summary>
+    <table class="attrs">
+      <tbody>
+      {% for a in e.operational %}
+        <tr><th scope="row">{{ a.name }}</th>
+          <td>{% if a.masked %}<span class="masked">•••••• hidden</span>{% else %}<ul class="values">{% for v in a.values %}<li>{% if let Some(href) = v.link %}<a href="{{ href }}" class="dn-link">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</article>
+{% endif %}

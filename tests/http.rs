@@ -125,7 +125,7 @@ async fn no_base_redirects_to_choose_base() {
         .await
         .unwrap();
     assert_eq!(location(&res), "/explorer");
-    let html = body_string(app.oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap()).await;
+    let html = body_string(app.oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap()).await;
     assert!(html.contains("dc=manual,dc=org"));
 }
 
@@ -135,7 +135,7 @@ async fn logout_without_csrf_is_rejected() {
     let cookie = login(&app).await;
     let res = app.clone().oneshot(post_form("/logout", Some(&cookie), &[("csrf", "wrong")])).await.unwrap();
     assert_eq!(res.status(), StatusCode::FORBIDDEN);
-    let res = app.oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap();
+    let res = app.oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK, "session still valid");
 }
 
@@ -143,7 +143,7 @@ async fn logout_without_csrf_is_rejected() {
 async fn logout_invalidates_session() {
     let app = fake_app(&[]).await;
     let cookie = login(&app).await;
-    let html = body_string(app.clone().oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap()).await;
+    let html = body_string(app.clone().oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap()).await;
     let res = app.clone().oneshot(post_form("/logout", Some(&cookie), &[("csrf", &csrf_from(&html))])).await.unwrap();
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
     assert!(res.headers()["set-cookie"].to_str().unwrap().contains("Max-Age=0"));
@@ -169,4 +169,17 @@ async fn logged_in_root_redirects_to_explorer() {
     let cookie = login(&app).await;
     let res = app.oneshot(get_with_cookie("/", &cookie)).await.unwrap();
     assert_eq!(location(&res), "/explorer");
+}
+
+#[tokio::test]
+async fn read_routes_redirect_without_session() {
+    let app = fake_app(&[]).await;
+    for uri in ["/entry?dn=dc%3Dx", "/tree/children?dn=dc%3Dx", "/entry/binary?dn=dc%3Dx&attr=a&i=0"] {
+        let res = app.clone().oneshot(get(uri)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{uri}");
+    }
+    let mut req = get("/tree/children?dn=dc%3Dx");
+    req.headers_mut().insert("x-fragment", "1".parse().unwrap());
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED, "fragment requests get 401, not a redirect");
 }
