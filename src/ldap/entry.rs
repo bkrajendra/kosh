@@ -89,6 +89,16 @@ impl NodeKind {
             NodeKind::Other => "other",
         }
     }
+    /// Font Awesome icon name used for this kind.
+    pub fn icon(self) -> &'static str {
+        match self {
+            NodeKind::OrgUnit => "folder",
+            NodeKind::Container => "building",
+            NodeKind::User => "user",
+            NodeKind::Group => "users",
+            NodeKind::Other => "file",
+        }
+    }
     pub fn label(self) -> &'static str {
         match self {
             NodeKind::OrgUnit => "Organizational unit",

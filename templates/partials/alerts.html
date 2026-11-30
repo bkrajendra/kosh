@@ -1,6 +1,9 @@
 {% for a in alerts %}
 <div class="alert alert-{{ a.kind }}" role="{% if a.kind == "error" %}alert{% else %}status{% endif %}">
+  <svg class="fa alert-icon" aria-hidden="true"><use href="/static/icons.svg#fa-{% if a.kind == "error" %}circle-exclamation{% else if a.kind == "success" %}circle-check{% else if a.kind == "warn" %}triangle-exclamation{% else %}circle-info{% endif %}"></use></svg>
+  <div class="alert-body">
   <p>{{ a.text }}</p>
   {% if let Some(d) = a.detail %}<p class="alert-detail">Server diagnostic: <code>{{ d }}</code></p>{% endif %}
+  </div>
 </div>
 {% endfor %}

@@ -58,6 +58,7 @@ pub struct ResultRow {
     pub href: String,
     pub kind_class: &'static str,
     pub kind_label: &'static str,
+    pub kind_icon: &'static str,
 }
 
 #[derive(Template)]
@@ -133,6 +134,7 @@ pub async fn search(ctx: SessionCtx, Query(qry): Query<SearchQuery>) -> Response
                         href: format!("/explorer?dn={}", q(&e.dn)),
                         kind_class: kind.css(),
                         kind_label: kind.label(),
+                        kind_icon: kind.icon(),
                     }
                 })
                 .collect();

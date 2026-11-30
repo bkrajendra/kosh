@@ -3,11 +3,11 @@
 <article class="entry" data-dn="{{ e.dn }}">
   {% if !e.breadcrumbs.is_empty() %}
   <nav class="crumbs" aria-label="Location">
-    {% for c in e.breadcrumbs %}<a href="{{ c.href }}" title="{{ c.dn }}">{{ c.label }}</a><span class="crumb-sep" aria-hidden="true"></span>{% endfor %}
+    {% for c in e.breadcrumbs %}<a href="{{ c.href }}" title="{{ c.dn }}">{{ c.label }}</a><span class="crumb-sep"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-chevron-right"></use></svg></span>{% endfor %}
   </nav>
   {% endif %}
   <header class="entry-head">
-    <div class="entry-icon kind-{{ e.kind_class }}" aria-hidden="true"><span class="kind-icon"></span></div>
+    <div class="entry-icon kind-{{ e.kind_class }}" aria-hidden="true"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-{{ e.kind_icon }}"></use></svg></div>
     <div class="entry-title">
       <p class="eyebrow">{{ e.kind_label }}</p>
       <h1 class="title-large">{{ e.label }}</h1>
@@ -16,12 +16,12 @@
   </header>
   <div class="entry-actions" role="toolbar" aria-label="Entry actions">
     <div class="btn-row">
-      <a class="btn" href="/entry/edit?dn={{ e.dn_q }}">Edit</a>
-      <a class="btn" href="/entry/rename?dn={{ e.dn_q }}">Rename or Move</a>
-      <a class="btn" href="/entries/new?parent={{ e.dn_q }}">New Child</a>
+      <a class="btn" href="/entry/edit?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-pen"></use></svg>Edit</a>
+      <a class="btn" href="/entry/rename?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-arrows-up-down-left-right"></use></svg>Rename or Move</a>
+      <a class="btn" href="/entries/new?parent={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-plus"></use></svg>New Child</a>
     </div>
-    {% if e.is_root %}<span class="btn btn-disabled" title="The naming-context root cannot be deleted from this tool">Delete</span>
-    {% else %}<a class="btn btn-destructive" href="/entry/delete?dn={{ e.dn_q }}">Delete</a>{% endif %}
+    {% if e.is_root %}<span class="btn btn-disabled" title="The naming-context root cannot be deleted from this tool"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-trash"></use></svg>Delete</span>
+    {% else %}<a class="btn btn-destructive" href="/entry/delete?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-trash"></use></svg>Delete</a>{% endif %}
   </div>
 
   <p class="group-caption">Object classes</p>
@@ -32,7 +32,7 @@
   {% for a in e.attrs %}
     <div class="attr">
       <dt>{{ a.name }}{% if a.count > 1 %} <span class="count">{{ a.count }}</span>{% endif %}</dt>
-      <dd>{% if a.masked %}<span class="masked">Hidden · {{ a.count }} value{% if a.count != 1 %}s{% endif %}</span>
+      <dd>{% if a.masked %}<span class="masked"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-lock"></use></svg>Hidden · {{ a.count }} value{% if a.count != 1 %}s{% endif %}</span>
         {% else %}<ul class="values">{% for v in a.values %}<li>{% if let Some(href) = v.link %}<a href="{{ href }}" class="dn-link">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>{% endif %}</dd>
     </div>
   {% endfor %}
@@ -42,7 +42,7 @@
       <dd><ul class="values">{% for v in b.values %}<li class="binary">
         <span class="size">{{ v.size }} bytes</span>
         <code class="hex">{{ v.hex_preview }}{% if v.more %} …{% endif %}</code>
-        <a href="{{ v.href }}" class="link">Download</a></li>{% endfor %}</ul></dd>
+        <a href="{{ v.href }}" class="link"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-download"></use></svg>Download</a></li>{% endfor %}</ul></dd>
     </div>
   {% endfor %}
   </dl>
@@ -54,7 +54,7 @@
     <dl class="group attr-list">
     {% for a in e.operational %}
       <div class="attr"><dt>{{ a.name }}</dt>
-        <dd>{% if a.masked %}<span class="masked">Hidden</span>{% else %}<ul class="values">{% for v in a.values %}<li>{% if let Some(href) = v.link %}<a href="{{ href }}" class="dn-link">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>{% endif %}</dd></div>
+        <dd>{% if a.masked %}<span class="masked"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-lock"></use></svg>Hidden</span>{% else %}<ul class="values">{% for v in a.values %}<li>{% if let Some(href) = v.link %}<a href="{{ href }}" class="dn-link">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>{% endif %}</dd></div>
     {% endfor %}
     </dl>
   </details>

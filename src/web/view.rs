@@ -83,6 +83,7 @@ pub struct EntryView {
     pub label: String,
     pub kind_class: &'static str,
     pub kind_label: &'static str,
+    pub kind_icon: &'static str,
     pub object_classes: Vec<String>,
     pub attrs: Vec<AttrView>,
     pub operational: Vec<AttrView>,
@@ -101,6 +102,9 @@ pub struct Crumb {
 
 fn breadcrumbs(entry_dn: &str, naming_contexts: &[String]) -> Vec<Crumb> {
     let mut out = vec![];
+    if naming_contexts.iter().any(|nc| dn::eq_ignore_case(nc, entry_dn)) {
+        return out;
+    }
     let mut cur = dn::parent(entry_dn);
     while let Some(p) = cur {
         let at_root = naming_contexts.iter().any(|nc| dn::eq_ignore_case(nc, &p));
@@ -143,6 +147,7 @@ impl EntryView {
             label: dn::label(&d.dn),
             kind_class: kind.css(),
             kind_label: kind.label(),
+            kind_icon: kind.icon(),
             object_classes: ocs,
             attrs,
             operational: d.operational.iter().map(|(k, v)| AttrView::new(k, v)).collect(),
@@ -166,6 +171,7 @@ pub struct TreeNodeView {
     pub dn: String,
     pub label: String,
     pub kind_class: &'static str,
+    pub kind_icon: &'static str,
     pub expandable: bool,
     pub href: String,
     pub children_href: String,
@@ -180,6 +186,7 @@ impl TreeNodeView {
             dn: dn.to_string(),
             label: dn::label(dn),
             kind_class: node_kind(object_classes).css(),
+            kind_icon: node_kind(object_classes).icon(),
             expandable: has_children != Some(false),
             href: format!("/explorer?dn={}", q(dn)),
             children_href: format!("/tree/children?dn={}", q(dn)),
@@ -303,6 +310,13 @@ mod tests {
         let labels: Vec<_> = v.breadcrumbs.iter().map(|c| c.label.as_str()).collect();
         assert_eq!(labels, vec!["x", "people"], "ancestors only, root first, stops at naming context");
         assert_eq!(v.breadcrumbs[1].href, "/explorer?dn=ou%3Dpeople%2Cdc%3Dx");
+    }
+
+    #[test]
+    fn breadcrumbs_empty_at_naming_context() {
+        let mut d = data();
+        d.dn = "dc=confluxsys,dc=com".into();
+        assert!(EntryView::from_data(&d, &["dc=confluxsys,dc=com".to_string()]).breadcrumbs.is_empty());
     }
 
     #[test]

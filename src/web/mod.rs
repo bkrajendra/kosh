@@ -32,6 +32,7 @@ pub fn router(state: AppState) -> Router {
         .route("/healthz", get(healthz))
         .route("/static/app.css", get(assets::css))
         .route("/static/app.js", get(assets::js))
+        .route("/static/icons.svg", get(assets::icons))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(mw::from_fn(middleware::origin_guard))
         .layer(mw::from_fn(security_headers))

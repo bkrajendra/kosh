@@ -1,17 +1,17 @@
 <header class="toolbar">
-  <a class="brand" href="/explorer"><span class="brand-mark" aria-hidden="true"></span>LDAP Explorer</a>
+  <a class="brand" href="/explorer"><span class="brand-mark" aria-hidden="true"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-circle-nodes"></use></svg></span>LDAP Explorer</a>
   <nav class="segmented" aria-label="Sections">
-    <a href="/explorer"{% if header.section == "browse" %} aria-current="page"{% endif %}>Browse</a>
-    <a href="/search"{% if header.section == "search" %} aria-current="page"{% endif %}>Search</a>
+    <a href="/explorer"{% if header.section == "browse" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-sitemap"></use></svg>Browse</a>
+    <a href="/search"{% if header.section == "search" %} aria-current="page"{% endif %}><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-magnifying-glass"></use></svg>Search</a>
   </nav>
   <dl class="conn" aria-label="Connection">
-    <div class="conn-item"><dt>Server</dt><dd><span class="status-dot" aria-hidden="true"></span>{{ header.host }}</dd></div>
-    <div class="conn-item"><dt>Bound as</dt><dd title="{{ header.bind_dn }}">{{ header.bind_dn }}</dd></div>
-    <div class="conn-item"><dt>Base</dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %}</dd></div>
+    <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-server"></use></svg><span class="sr-only">Server</span></dt><dd><span class="status-dot" aria-hidden="true"></span>{{ header.host }}</dd></div>
+    <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-user-shield"></use></svg><span class="sr-only">Bound as</span></dt><dd title="{{ header.bind_dn }}">{{ header.bind_dn }}</dd></div>
+    <div class="conn-item"><dt><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-folder-tree"></use></svg><span class="sr-only">Base</span></dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %}</dd></div>
     <a href="/choose-base" class="conn-change">Change</a>
   </dl>
   <form method="post" action="/logout" class="inline toolbar-end">
     <input type="hidden" name="csrf" value="{{ header.csrf }}">
-    <button type="submit" class="btn btn-quiet">Log out</button>
+    <button type="submit" class="btn btn-quiet"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-right-from-bracket"></use></svg>Log out</button>
   </form>
 </header>

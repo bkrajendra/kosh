@@ -2,8 +2,8 @@
 {% for n in nodes %}
 <li class="node kind-{{ n.kind_class }}">
   <div class="node-row{% if n.selected %} is-selected{% endif %}">
-    {% if n.expandable %}<a class="tree-toggle" href="{{ n.href }}" data-children="{{ n.children_href }}" aria-expanded="{% if n.children_html.is_some() %}true{% else %}false{% endif %}" aria-label="Expand {{ n.label }}"></a>{% else %}<span class="tree-spacer" aria-hidden="true"></span>{% endif %}
-    <a class="tree-label" href="{{ n.href }}" data-dn="{{ n.dn }}" title="{{ n.dn }}"><span class="kind-icon" aria-hidden="true"></span><span class="tree-text">{{ n.label }}</span></a>
+    {% if n.expandable %}<a class="tree-toggle" href="{{ n.href }}" data-children="{{ n.children_href }}" aria-expanded="{% if n.children_html.is_some() %}true{% else %}false{% endif %}" aria-label="Expand {{ n.label }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-chevron-right"></use></svg></a>{% else %}<span class="tree-spacer" aria-hidden="true"></span>{% endif %}
+    <a class="tree-label" href="{{ n.href }}" data-dn="{{ n.dn }}" title="{{ n.dn }}"><svg class="fa kind-icon" aria-hidden="true"><use href="/static/icons.svg#fa-{{ n.kind_icon }}"></use></svg><span class="tree-text">{{ n.label }}</span></a>
   </div>
   {% if let Some(c) = n.children_html %}{{ c|safe }}{% endif %}
 </li>

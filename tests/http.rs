@@ -201,3 +201,18 @@ async fn search_redirects_without_session() {
     let res = fake_app(&[]).await.oneshot(get("/search?filter=x")).await.unwrap();
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
 }
+
+#[tokio::test]
+async fn icons_are_embedded() {
+    let res = app().oneshot(get("/static/icons.svg")).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(res.headers()["content-type"], "image/svg+xml");
+    let body = body_string(res).await;
+    assert!(body.contains(r#"id="fa-user""#) && body.contains("CC BY 4.0"));
+}
+
+#[tokio::test]
+async fn login_page_uses_icon_sprite() {
+    let html = body_string(app().oneshot(get("/")).await.unwrap()).await;
+    assert!(html.contains("/static/icons.svg#fa-"), "{html}");
+}

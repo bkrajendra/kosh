@@ -54,7 +54,7 @@
         <input id="limit" name="limit" type="number" min="1" max="{{ max_limit }}" value="{{ limit }}">
       </div>
     </div>
-    <div class="actions actions-end"><button type="submit" class="btn btn-primary">Search</button></div>
+    <div class="actions actions-end"><button type="submit" class="btn btn-primary"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-magnifying-glass"></use></svg>Search</button></div>
   </form>
 
   {% include "partials/alerts.html" %}
@@ -68,7 +68,7 @@
     <tbody>
     {% for r in results %}
       <tr>
-        <td><a href="{{ r.href }}" class="result-name kind-{{ r.kind_class }}"><span class="kind-icon" aria-hidden="true"></span>{{ r.label }}</a></td>
+        <td><a href="{{ r.href }}" class="result-name kind-{{ r.kind_class }}"><svg class="fa kind-icon" aria-hidden="true"><use href="/static/icons.svg#fa-{{ r.kind_icon }}"></use></svg>{{ r.label }}</a></td>
         <td class="mono">{{ r.dn }}</td>
         <td class="muted">{{ r.kind_label }}</td>
       </tr>
