@@ -54,7 +54,7 @@ npx @tauri-apps/cli build
 
 ## Releases
 
-The version lives once, in `[workspace.package]` of the root `Cargo.toml`. On every push to `main`, `.github/workflows/release.yml` runs the tests and, if tag `v<version>` does not exist yet, builds the desktop app for macOS (Apple silicon, Intel), Linux (x64, ARM64) and Windows x64, then publishes a GitHub release with that tag. To release, bump the version and push.
+The version lives once, in `[workspace.package]` of the root `Cargo.toml`. On every push to `main`, `.github/workflows/release.yml` runs the tests and, if tag `v<version>` does not exist yet, builds the desktop app for macOS (one universal app for Apple silicon and Intel), Linux (x64, ARM64) and Windows x64, then publishes a GitHub release with that tag. To release, bump the version and push.
 
 ### Auto-update and signing
 
