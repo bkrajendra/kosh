@@ -1,16 +1,17 @@
-<header class="topbar">
-  <a class="brand" href="/explorer">LDAP Explorer</a>
-  <dl class="conn">
-    <div><dt>Server</dt><dd>{{ header.host }}</dd></div>
-    <div><dt>Bound as</dt><dd title="{{ header.bind_dn }}">{{ header.bind_dn }}</dd></div>
-    <div><dt>Base</dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %} <a href="/choose-base" class="link-small">change</a></dd></div>
-  </dl>
-  <nav class="topnav">
-    <a href="/explorer">Browse</a>
-    <a href="/search">Search</a>
-    <form method="post" action="/logout" class="inline">
-      <input type="hidden" name="csrf" value="{{ header.csrf }}">
-      <button type="submit" class="btn btn-small">Log out</button>
-    </form>
+<header class="toolbar">
+  <a class="brand" href="/explorer"><span class="brand-mark" aria-hidden="true"></span>LDAP Explorer</a>
+  <nav class="segmented" aria-label="Sections">
+    <a href="/explorer"{% if header.section == "browse" %} aria-current="page"{% endif %}>Browse</a>
+    <a href="/search"{% if header.section == "search" %} aria-current="page"{% endif %}>Search</a>
   </nav>
+  <dl class="conn" aria-label="Connection">
+    <div class="conn-item"><dt>Server</dt><dd><span class="status-dot" aria-hidden="true"></span>{{ header.host }}</dd></div>
+    <div class="conn-item"><dt>Bound as</dt><dd title="{{ header.bind_dn }}">{{ header.bind_dn }}</dd></div>
+    <div class="conn-item"><dt>Base</dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %}</dd></div>
+    <a href="/choose-base" class="conn-change">Change</a>
+  </dl>
+  <form method="post" action="/logout" class="inline toolbar-end">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <button type="submit" class="btn btn-quiet">Log out</button>
+  </form>
 </header>

@@ -3,14 +3,14 @@
 {% block header %}{% include "partials/header.html" %}{% endblock %}
 {% block main_class %}explorer{% endblock %}
 {% block content %}
-<aside class="pane tree-pane" aria-label="Directory tree">
-  <div class="pane-head">
-    <h2>Directory</h2>
-    <a class="btn btn-small" href="{{ refresh_href }}" id="tree-refresh">Refresh</a>
+<aside class="sidebar" aria-label="Directory tree">
+  <div class="sidebar-head">
+    <h2 class="section-title">Directory</h2>
+    <a class="icon-btn" href="{{ refresh_href }}" id="tree-refresh" title="Refresh tree" aria-label="Refresh tree"><span class="i-refresh" aria-hidden="true"></span></a>
   </div>
   <nav id="tree">{{ tree_html|safe }}</nav>
 </aside>
-<section class="pane entry-pane" id="entry-pane" aria-live="polite">
+<section class="content" id="entry-pane" aria-live="polite">
   {% include "partials/entry_details.html" %}
 </section>
 {% endblock %}

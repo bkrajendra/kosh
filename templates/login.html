@@ -1,26 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Connect · LDAP Explorer{% endblock %}
-{% block main_class %}page page-login{% endblock %}
+{% block main_class %}page page-center{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Connect to a directory</h1>
-  <p class="muted">Binds directly with the DN and password you enter. Nothing is stored after you log out.</p>
+<section class="sheet login">
+  <div class="sheet-head">
+    <span class="app-icon" aria-hidden="true"></span>
+    <h1 class="title-large">Connect to a directory</h1>
+    <p class="muted">Binds directly with the DN and password you enter. Nothing is stored after you log out.</p>
+  </div>
   {% include "partials/alerts.html" %}
-  <form method="post" action="/connect" class="form-grid" autocomplete="off">
-    <label for="url">LDAP URL</label>
-    <input id="url" name="url" type="text" required placeholder="ldap://host:389" value="{{ url }}" spellcheck="false">
-
-    <label for="bind_dn">Bind DN</label>
-    <input id="bind_dn" name="bind_dn" type="text" required placeholder="cn=Directory Manager" value="{{ bind_dn }}" spellcheck="false" autocomplete="username">
-
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" required autocomplete="current-password">
-
-    <label for="base_dn">Base DN <span class="optional">optional</span></label>
-    <input id="base_dn" name="base_dn" type="text" placeholder="Discovered from the server if empty" value="{{ base_dn }}" spellcheck="false">
-
-    <div class="form-actions"><button type="submit" class="btn btn-primary">Connect</button></div>
+  <form method="post" action="/connect" autocomplete="off">
+    <div class="group">
+      <label class="group-row" for="url"><span class="group-label">LDAP URL</span>
+        <input id="url" name="url" type="text" required placeholder="ldap://host:389" value="{{ url }}" spellcheck="false" autofocus></label>
+      <label class="group-row" for="bind_dn"><span class="group-label">Bind DN</span>
+        <input id="bind_dn" name="bind_dn" type="text" required placeholder="cn=Directory Manager" value="{{ bind_dn }}" spellcheck="false" autocomplete="username"></label>
+      <label class="group-row" for="password"><span class="group-label">Password</span>
+        <input id="password" name="password" type="password" required autocomplete="current-password"></label>
+    </div>
+    <div class="group">
+      <label class="group-row" for="base_dn"><span class="group-label">Base DN</span>
+        <input id="base_dn" name="base_dn" type="text" placeholder="Optional — discovered if empty" value="{{ base_dn }}" spellcheck="false"></label>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Connect</button>
   </form>
-  <p class="notice">This release uses unencrypted <code>ldap://</code> and plain HTTP. Use it only on localhost or a trusted administration network.</p>
+  <p class="footnote"><span class="footnote-icon" aria-hidden="true">!</span> Unencrypted <code>ldap://</code> and plain HTTP. Use only on localhost or a trusted administration network.</p>
 </section>
 {% endblock %}

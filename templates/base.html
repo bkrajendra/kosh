@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>{% block title %}LDAP Explorer{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/app.js" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body>
 {% block header %}
-<header class="topbar"><a class="brand" href="/">LDAP Explorer</a></header>
+<header class="toolbar toolbar-plain"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>LDAP Explorer</a></header>
 {% endblock %}
 <main class="{% block main_class %}page{% endblock %}">
 {% block content %}{% endblock %}

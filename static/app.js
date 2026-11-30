@@ -50,6 +50,8 @@
     if (row) row.classList.add('is-selected');
     const refresh = document.getElementById('tree-refresh');
     if (refresh) refresh.href = label.href;
+    const h1 = pane.querySelector('h1');
+    if (h1) document.title = h1.textContent + ' · LDAP Explorer';
     if (push) history.pushState({ dn: label.dataset.dn }, '', label.href);
     pane.scrollTop = 0;
   }

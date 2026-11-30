@@ -25,7 +25,9 @@ async fn security_headers_present() {
     let h = res.headers();
     assert!(h["content-security-policy"].to_str().unwrap().contains("default-src 'self'"));
     assert_eq!(h["x-content-type-options"], "nosniff");
-    assert_eq!(h["referrer-policy"], "no-referrer");
+    // same-origin, not no-referrer: with no-referrer Chrome sends `Origin: null`
+    // on same-origin form posts, which the origin guard must reject.
+    assert_eq!(h["referrer-policy"], "same-origin");
     assert_eq!(h["cache-control"], "no-store");
 }
 
@@ -182,4 +184,14 @@ async fn read_routes_redirect_without_session() {
     req.headers_mut().insert("x-fragment", "1".parse().unwrap());
     let res = app.oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED, "fragment requests get 401, not a redirect");
+}
+
+#[tokio::test]
+async fn connect_with_missing_fields_shows_login_error() {
+    let app = fake_app(&[]).await;
+    let res = app.oneshot(post_form("/connect", None, &[("url", "ldap://h:389")])).await.unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let html = body_string(res).await;
+    assert!(html.contains("Bind DN is required"), "{html}");
+    assert!(html.contains("<form"), "login form re-rendered");
 }

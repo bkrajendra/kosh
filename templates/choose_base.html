@@ -1,24 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Choose base · LDAP Explorer{% endblock %}
 {% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block main_class %}page page-center{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Choose where to browse</h1>
+<section class="sheet">
+  <div class="sheet-head">
+    <h1 class="title-large">Where do you want to browse?</h1>
+    <p class="muted">Pick a naming context reported by the server, or enter any base DN.</p>
+  </div>
   {% include "partials/alerts.html" %}
-  <form method="post" action="/base" class="form-grid">
+  <form method="post" action="/base">
     <input type="hidden" name="csrf" value="{{ header.csrf }}">
     {% if !naming_contexts.is_empty() %}
-    <fieldset class="choices">
-      <legend>Naming contexts reported by the server</legend>
+    <p class="group-caption">Naming contexts</p>
+    <div class="group">
       {% for nc in naming_contexts %}
-      <label class="choice"><input type="radio" name="base_choice" value="{{ nc }}" {% if nc.as_str() == current.as_str() %}checked{% endif %}> <code>{{ nc }}</code></label>
+      <label class="group-row group-choice"><input type="radio" name="base_choice" value="{{ nc }}" {% if nc.as_str() == current.as_str() %}checked{% endif %}><code>{{ nc }}</code></label>
       {% endfor %}
-    </fieldset>
-    <p class="muted">Or enter another base DN (takes precedence when filled in):</p>
+    </div>
     {% endif %}
-    <label for="base_dn_text">Base DN</label>
-    <input id="base_dn_text" name="base_dn" type="text" value="{% if !naming_contexts.contains(current) %}{{ current }}{% endif %}" placeholder="dc=example,dc=com" spellcheck="false">
-    <div class="form-actions"><button type="submit" class="btn btn-primary">Browse</button></div>
+    <p class="group-caption">{% if naming_contexts.is_empty() %}Base DN{% else %}Other base DN <span class="muted">— used when filled in</span>{% endif %}</p>
+    <div class="group">
+      <label class="group-row" for="base_dn_text"><span class="group-label">Base DN</span>
+      <input id="base_dn_text" name="base_dn" type="text" value="{% if !naming_contexts.contains(current) %}{{ current }}{% endif %}" placeholder="dc=example,dc=com" spellcheck="false"></label>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Browse</button>
   </form>
 </section>
 {% endblock %}

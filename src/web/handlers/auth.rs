@@ -42,8 +42,11 @@ pub async fn index(State(state): State<AppState>, headers: HeaderMap) -> Respons
 
 #[derive(Deserialize)]
 pub struct ConnectForm {
+    #[serde(default)]
     url: String,
+    #[serde(default)]
     bind_dn: String,
+    #[serde(default)]
     password: String,
     #[serde(default)]
     base_dn: String,
@@ -63,6 +66,9 @@ pub async fn connect(State(state): State<AppState>, headers: HeaderMap, Form(for
         Ok(v) => v,
         Err(e) => return fail(e),
     };
+    if req.bind_dn.trim().is_empty() {
+        return fail(AppError::InvalidInput("Bind DN is required".into()));
+    }
     let user_base = match base_dn.trim() {
         "" => None,
         b => match validate_dn(b) {

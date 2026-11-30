@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · LDAP Explorer{% endblock %}
+{% block main_class %}page page-center{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>{{ title }}</h1>
+<section class="sheet">
+  <div class="sheet-head"><h1 class="title-large">{{ title }}</h1></div>
   {% include "partials/alerts.html" %}
-  <p class="actions">
+  <div class="actions">
     {% if relogin %}<a class="btn btn-primary" href="/">Log in again</a>
-    {% else %}<a class="btn" href="/explorer">Explorer</a>{% endif %}
-  </p>
+    {% else %}<a class="btn" href="/explorer">Back to explorer</a>{% endif %}
+  </div>
 </section>
 {% endblock %}

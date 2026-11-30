@@ -89,6 +89,26 @@ pub struct EntryView {
     pub binary: Vec<BinaryAttrView>,
     pub is_root: bool,
     pub parent_q: Option<String>,
+    /// Ancestors from the naming context (or top) down to the parent.
+    pub breadcrumbs: Vec<Crumb>,
+}
+
+pub struct Crumb {
+    pub label: String,
+    pub href: String,
+    pub dn: String,
+}
+
+fn breadcrumbs(entry_dn: &str, naming_contexts: &[String]) -> Vec<Crumb> {
+    let mut out = vec![];
+    let mut cur = dn::parent(entry_dn);
+    while let Some(p) = cur {
+        let at_root = naming_contexts.iter().any(|nc| dn::eq_ignore_case(nc, &p));
+        cur = if at_root { None } else { dn::parent(&p) };
+        out.push(Crumb { label: dn::label(&p), href: format!("/explorer?dn={}", q(&p)), dn: p });
+    }
+    out.reverse();
+    out
 }
 
 impl EntryView {
@@ -129,6 +149,7 @@ impl EntryView {
             binary,
             is_root: naming_contexts.iter().any(|nc| dn::eq_ignore_case(nc, &d.dn)),
             parent_q: dn::parent(&d.dn).map(|p| q(&p)),
+            breadcrumbs: breadcrumbs(&d.dn, naming_contexts),
         }
     }
 }
@@ -189,11 +210,18 @@ pub struct HeaderView {
     pub bind_dn: String,
     pub base: Option<String>,
     pub csrf: String,
+    /// Which toolbar section is current: "browse", "search" or "".
+    pub section: &'static str,
 }
 
 impl HeaderView {
     pub fn from(s: &Session) -> Self {
-        HeaderView { host: s.host.clone(), bind_dn: s.bind_dn.clone(), base: s.base_dn(), csrf: s.csrf.clone() }
+        HeaderView { host: s.host.clone(), bind_dn: s.bind_dn.clone(), base: s.base_dn(), csrf: s.csrf.clone(), section: "browse" }
+    }
+
+    pub fn section(mut self, section: &'static str) -> Self {
+        self.section = section;
+        self
     }
 }
 
@@ -265,6 +293,16 @@ mod tests {
         let mut d = data();
         d.dn = "DC=X".into();
         assert!(EntryView::from_data(&d, &["dc=x".to_string()]).is_root);
+    }
+
+    #[test]
+    fn breadcrumbs_walk_up_to_base() {
+        let mut d = data();
+        d.dn = "uid=jdoe,ou=people,dc=x".into();
+        let v = EntryView::from_data(&d, &["dc=x".to_string()]);
+        let labels: Vec<_> = v.breadcrumbs.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels, vec!["x", "people"], "ancestors only, root first, stops at naming context");
+        assert_eq!(v.breadcrumbs[1].href, "/explorer?dn=ou%3Dpeople%2Cdc%3Dx");
     }
 
     #[test]
