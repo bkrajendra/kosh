@@ -28,3 +28,145 @@ async fn security_headers_present() {
     assert_eq!(h["referrer-policy"], "no-referrer");
     assert_eq!(h["cache-control"], "no-store");
 }
+
+#[tokio::test]
+async fn login_page_prefills_defaults_not_password() {
+    let app = fake_app(&["--default-ldap-url", "ldap://10.1.27.18:1389", "--default-base-dn", "ou=people,dc=confluxsys,dc=com"]).await;
+    let res = app.oneshot(get("/")).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let html = body_string(res).await;
+    assert!(html.contains(r#"value="ldap://10.1.27.18:1389""#), "{html}");
+    assert!(html.contains(r#"value="ou=people,dc=confluxsys,dc=com""#));
+    let pw = html.split("type=\"password\"").nth(1).unwrap().split('>').next().unwrap();
+    assert!(!pw.contains("value="), "password field must not be prefilled: {pw}");
+}
+
+#[tokio::test]
+async fn protected_routes_redirect_without_session() {
+    let app = fake_app(&[]).await;
+    for uri in ["/explorer", "/choose-base"] {
+        let res = app.clone().oneshot(get(uri)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{uri}");
+        assert_eq!(location(&res), "/");
+    }
+    let res = app.clone().oneshot(get_with_cookie("/explorer", "ldapx_sid=forged")).await.unwrap();
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn failed_bind_sets_no_cookie() {
+    let app = fake_app(&[]).await;
+    let res = app
+        .oneshot(post_form("/connect", None, &[("url", "ldap://h:389"), ("bind_dn", "cn=admin"), ("password", "bad")]))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    assert!(session_cookie(&res).is_none());
+    let html = body_string(res).await;
+    assert!(html.contains("Invalid credentials"));
+    assert!(html.contains(r#"value="cn=admin""#), "bind DN kept");
+    assert!(!html.contains("bad"), "password never echoed");
+}
+
+#[tokio::test]
+async fn invalid_url_shows_error() {
+    let app = fake_app(&[]).await;
+    let res = app
+        .oneshot(post_form("/connect", None, &[("url", "ldaps://h:636"), ("bind_dn", "cn=admin"), ("password", "pw")]))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    assert!(body_string(res).await.contains("not supported"));
+}
+
+#[tokio::test]
+async fn successful_connect_sets_strict_httponly_cookie() {
+    let app = fake_app(&[]).await;
+    let res = app
+        .clone()
+        .oneshot(post_form("/connect", None, &[("url", "ldap://h:389"), ("bind_dn", "cn=admin"), ("password", "pw")]))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+    assert_eq!(location(&res), "/explorer");
+    let raw = res.headers()["set-cookie"].to_str().unwrap().to_string();
+    assert!(raw.contains("HttpOnly") && raw.contains("SameSite=Strict") && raw.contains("Path=/"), "{raw}");
+    assert!(!raw.contains("pw"));
+    let cookie = session_cookie(&res).unwrap();
+    let res = app.oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let html = body_string(res).await;
+    assert!(html.contains("cn=admin") && html.contains("h:389"));
+}
+
+#[tokio::test]
+async fn no_base_redirects_to_choose_base() {
+    let app = fake_app(&[]).await;
+    let res = app
+        .clone()
+        .oneshot(post_form("/connect", None, &[("url", "ldap://h:389"), ("bind_dn", "cn=nodse"), ("password", "pw")]))
+        .await
+        .unwrap();
+    assert_eq!(location(&res), "/choose-base");
+    let cookie = session_cookie(&res).unwrap();
+    let res = app.clone().oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap();
+    assert_eq!(location(&res), "/choose-base");
+    let html = body_string(app.clone().oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap()).await;
+    let csrf = csrf_from(&html);
+    let res = app
+        .clone()
+        .oneshot(post_form("/base", Some(&cookie), &[("csrf", &csrf), ("base_dn", "not a dn")]))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let res = app
+        .clone()
+        .oneshot(post_form("/base", Some(&cookie), &[("csrf", &csrf), ("base_dn", "dc=manual,dc=org")]))
+        .await
+        .unwrap();
+    assert_eq!(location(&res), "/explorer");
+    let html = body_string(app.oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap()).await;
+    assert!(html.contains("dc=manual,dc=org"));
+}
+
+#[tokio::test]
+async fn logout_without_csrf_is_rejected() {
+    let app = fake_app(&[]).await;
+    let cookie = login(&app).await;
+    let res = app.clone().oneshot(post_form("/logout", Some(&cookie), &[("csrf", "wrong")])).await.unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+    let res = app.oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK, "session still valid");
+}
+
+#[tokio::test]
+async fn logout_invalidates_session() {
+    let app = fake_app(&[]).await;
+    let cookie = login(&app).await;
+    let html = body_string(app.clone().oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap()).await;
+    let res = app.clone().oneshot(post_form("/logout", Some(&cookie), &[("csrf", &csrf_from(&html))])).await.unwrap();
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+    assert!(res.headers()["set-cookie"].to_str().unwrap().contains("Max-Age=0"));
+    let res = app.oneshot(get_with_cookie("/explorer", &cookie)).await.unwrap();
+    assert_eq!(location(&res), "/");
+}
+
+#[tokio::test]
+async fn cross_origin_post_rejected() {
+    let app = fake_app(&[]).await;
+    let mut req = post_form("/connect", None, &[("url", "ldap://h:389"), ("bind_dn", "cn=admin"), ("password", "pw")]);
+    req.headers_mut().insert("origin", "http://evil.example".parse().unwrap());
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+    let mut req = post_form("/connect", None, &[("url", "ldap://h:389"), ("bind_dn", "cn=admin"), ("password", "pw")]);
+    req.headers_mut().insert("origin", "http://localhost:8080".parse().unwrap());
+    assert_eq!(app.oneshot(req).await.unwrap().status(), StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn logged_in_root_redirects_to_explorer() {
+    let app = fake_app(&[]).await;
+    let cookie = login(&app).await;
+    let res = app.oneshot(get_with_cookie("/", &cookie)).await.unwrap();
+    assert_eq!(location(&res), "/explorer");
+}

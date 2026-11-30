@@ -19,6 +19,7 @@ async fn main() {
 
     let addr = std::net::SocketAddr::new(config.host, config.port);
     let state = AppState::new(config);
+    state.spawn_sweeper();
     let listener = match tokio::net::TcpListener::bind(addr).await {
         Ok(l) => l,
         Err(e) => {

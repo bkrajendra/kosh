@@ -10,6 +10,7 @@ use std::time::Duration;
 use ldap3::{Ldap, LdapConnAsync, LdapConnSettings};
 use secrecy::{ExposeSecret, SecretString};
 
+use super::discovery::{RootDse, read_root_dse};
 use crate::config::Config;
 use crate::error::AppError;
 
@@ -114,9 +115,21 @@ impl LoginRequest {
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
+/// An authenticated connection plus what the server told us about itself.
+pub struct Authenticated {
+    pub ldap: Ldap,
+    pub root_dse: RootDse,
+}
+
+impl std::fmt::Debug for Authenticated {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Authenticated").field("root_dse", &self.root_dse).finish_non_exhaustive()
+    }
+}
+
 /// Produces an authenticated LDAP connection for a login attempt.
 pub trait Authenticator: Send + Sync {
-    fn authenticate<'a>(&'a self, req: &'a LoginRequest) -> BoxFuture<'a, Result<Ldap, AppError>>;
+    fn authenticate<'a>(&'a self, req: &'a LoginRequest) -> BoxFuture<'a, Result<Authenticated, AppError>>;
 }
 
 /// Initial mode: simple bind with exactly the DN and password the admin typed.
@@ -129,7 +142,7 @@ impl DirectBind {
         DirectBind { limits }
     }
 
-    async fn bind(&self, req: &LoginRequest) -> Result<Ldap, AppError> {
+    async fn bind(&self, req: &LoginRequest) -> Result<Authenticated, AppError> {
         let (url, _) = validate_url(&req.url)?;
         if req.bind_dn.trim().is_empty() {
             return Err(AppError::InvalidInput("Bind DN is required".into()));
@@ -150,12 +163,13 @@ impl DirectBind {
             let _ = ldap.unbind().await;
             return Err(AppError::from_result(&res));
         }
-        Ok(ldap)
+        let root_dse = read_root_dse(&mut ldap, &self.limits).await;
+        Ok(Authenticated { ldap, root_dse })
     }
 }
 
 impl Authenticator for DirectBind {
-    fn authenticate<'a>(&'a self, req: &'a LoginRequest) -> BoxFuture<'a, Result<Ldap, AppError>> {
+    fn authenticate<'a>(&'a self, req: &'a LoginRequest) -> BoxFuture<'a, Result<Authenticated, AppError>> {
         Box::pin(self.bind(req))
     }
 }

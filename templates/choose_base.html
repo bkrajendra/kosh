@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Choose base · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Choose where to browse</h1>
+  {% include "partials/alerts.html" %}
+  <form method="post" action="/base" class="form-grid">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    {% if !naming_contexts.is_empty() %}
+    <fieldset class="choices">
+      <legend>Naming contexts reported by the server</legend>
+      {% for nc in naming_contexts %}
+      <label class="choice"><input type="radio" name="base_choice" value="{{ nc }}" {% if nc.as_str() == current.as_str() %}checked{% endif %}> <code>{{ nc }}</code></label>
+      {% endfor %}
+    </fieldset>
+    <p class="muted">Or enter another base DN (takes precedence when filled in):</p>
+    {% endif %}
+    <label for="base_dn_text">Base DN</label>
+    <input id="base_dn_text" name="base_dn" type="text" value="{% if !naming_contexts.contains(current) %}{{ current }}{% endif %}" placeholder="dc=example,dc=com" spellcheck="false">
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Browse</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+<header class="topbar">
+  <a class="brand" href="/explorer">LDAP Explorer</a>
+  <dl class="conn">
+    <div><dt>Server</dt><dd>{{ header.host }}</dd></div>
+    <div><dt>Bound as</dt><dd title="{{ header.bind_dn }}">{{ header.bind_dn }}</dd></div>
+    <div><dt>Base</dt><dd>{% if let Some(b) = header.base %}<span title="{{ b }}">{{ b }}</span>{% else %}<em>none</em>{% endif %} <a href="/choose-base" class="link-small">change</a></dd></div>
+  </dl>
+  <nav class="topnav">
+    <a href="/explorer">Browse</a>
+    <a href="/search">Search</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="{{ header.csrf }}">
+      <button type="submit" class="btn btn-small">Log out</button>
+    </form>
+  </nav>
+</header>
