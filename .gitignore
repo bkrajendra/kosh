@@ -1,3 +1,5 @@
 target/
 .superpowers/
 .env
+src-tauri/icons/
+src-tauri/gen/

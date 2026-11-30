@@ -1,9 +1,22 @@
-[package]
-name = "ldap-explorer"
+# The release version lives here, once: every crate inherits it, and CI tags
+# `v<version>` when a push to main carries a version that has no tag yet.
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
-description = "Single-binary, browser-based LDAP directory explorer"
 license = "MIT"
+
+[workspace]
+members = [".", "src-tauri"]
+# Plain `cargo build` / `cargo test` stay on the server crate; the desktop
+# shell needs system WebView libraries and is built with `cargo tauri build`.
+default-members = ["."]
+
+[package]
+name = "ldap-explorer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Single-binary, browser-based LDAP directory explorer"
 
 [dependencies]
 askama = "0.16"

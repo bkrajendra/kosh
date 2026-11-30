@@ -5,6 +5,8 @@ COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY templates ./templates
 COPY static ./static
+# Workspace member manifest; only the server crate is compiled here.
+COPY src-tauri ./src-tauri
 RUN cargo build --release --locked
 
 FROM gcr.io/distroless/cc-debian12:nonroot
