@@ -42,6 +42,12 @@ pub fn parse_values(text: &str) -> Vec<String> {
     out
 }
 
+/// Whether existing values survive a one-value-per-line textarea round trip.
+/// Values containing line breaks, or blank values, would be silently changed.
+pub fn line_editable(values: &[String]) -> bool {
+    values.iter().all(|v| !v.contains('\n') && !v.contains('\r') && !v.trim().is_empty())
+}
+
 /// Modifications that turn `before` into `edited`. Only attributes present in
 /// `edited` are considered; an empty value list there removes the attribute.
 pub fn diff_attributes(before: &[(String, Vec<String>)], edited: &[EditedAttr]) -> Vec<ModSpec> {
@@ -145,6 +151,15 @@ mod tests {
     }
     fn ed(name: &str, values: &[&str], replace: bool) -> EditedAttr {
         EditedAttr { name: name.into(), values: s(values), replace }
+    }
+
+    #[test]
+    fn multiline_or_blank_values_are_not_line_editable() {
+        assert!(line_editable(&s(&["a", "b c "])));
+        assert!(!line_editable(&s(&["line one\nline two"])));
+        assert!(!line_editable(&s(&["a\r"])));
+        assert!(!line_editable(&s(&["   "])));
+        assert!(!line_editable(&s(&[""])));
     }
 
     #[test]

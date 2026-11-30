@@ -14,7 +14,7 @@ use crate::error::{Alert, AppError, AppResult, render};
 use crate::ldap::dn;
 use crate::ldap::entry::{EntryData, read_entry};
 use crate::ldap::mutations;
-use crate::mutate::{EditedAttr, ModKind, ModSpec, diff_attributes, is_protected_root, new_dn, parse_create, parse_values};
+use crate::mutate::{EditedAttr, ModKind, ModSpec, diff_attributes, is_protected_root, line_editable, new_dn, parse_create, parse_values};
 use crate::session::PendingOp;
 use crate::web::middleware::SessionCtx;
 use crate::web::view::{HeaderView, is_password_attr, q};
@@ -187,6 +187,10 @@ fn edit_page(ctx: &SessionCtx, data: &EntryData, overrides: Option<&Fields>, ale
             readonly.push((name.clone(), "password — not editable"));
             continue;
         }
+        if !line_editable(values) {
+            readonly.push((name.clone(), "multi-line or blank value — not editable here"));
+            continue;
+        }
         let text = submitted
             .as_ref()
             .and_then(|rows| rows.iter().find(|(n, _)| n == name).map(|(_, v)| v.clone()))
@@ -309,8 +313,14 @@ pub async fn modify(ctx: SessionCtx, Form(pairs): Form<Vec<(String, String)>>) -
     let replace: Vec<&str> = f.all("replace");
     let mut edited: Vec<EditedAttr> = vec![];
     let mut problems = vec![];
+    // Never touch attributes whose current values cannot round-trip through a textarea.
+    let locked = |name: &str| data.user.iter().any(|(k, v)| k.eq_ignore_ascii_case(name) && !line_editable(v));
     for (name, text) in f.rows("e.attr", "e.values").into_iter().chain(f.rows("attr", "values")) {
         let name = name.trim().to_string();
+        if locked(&name) {
+            problems.push(format!("{name} has multi-line or blank values and cannot be edited here"));
+            continue;
+        }
         let values = parse_values(&text);
         if name.is_empty() {
             if !values.is_empty() {
