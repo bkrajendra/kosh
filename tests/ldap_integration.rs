@@ -103,6 +103,177 @@ mod web {
         r
     }
 
+    pub async fn csrf(app: &axum::Router, cookie: &str) -> String {
+        csrf_from(&body_string(app.clone().oneshot(get_with_cookie("/choose-base", cookie)).await.unwrap()).await)
+    }
+
+    fn token_from(html: &str) -> String {
+        let marker = "name=\"token\" value=\"";
+        let i = html.find(marker).unwrap_or_else(|| panic!("no token in {html}")) + marker.len();
+        html[i..].split('"').next().unwrap().to_string()
+    }
+
+    async fn remove_if_present(env: &LdapEnv, dns: &[&str]) {
+        let mut ldap = env.bind().await;
+        for dn in dns {
+            let _ = ldap.delete(dn).await;
+        }
+    }
+
+    async fn read(env: &LdapEnv, dn: &str) -> Result<ldap_explorer::ldap::entry::EntryData, ldap_explorer::error::AppError> {
+        let mut ldap = env.bind().await;
+        ldap_explorer::ldap::entry::read_entry(&mut ldap, &ldap_explorer::ldap::connection::LdapLimits::default(), dn).await
+    }
+
+    fn values(e: &ldap_explorer::ldap::entry::EntryData, attr: &str) -> Vec<String> {
+        let mut v = e.user.iter().find(|(k, _)| k.eq_ignore_ascii_case(attr)).map(|(_, v)| v.clone()).unwrap_or_default();
+        v.sort();
+        v
+    }
+
+    /// Appendix B: create → modify → rename/move → delete, all through the web routes.
+    #[tokio::test]
+    async fn create_modify_rename_delete_roundtrip() {
+        let Some(env) = ldap_env() else { return };
+        let test_ou = format!("ou=test,{}", env.base);
+        let people = format!("ou=people,{}", env.base);
+        let created = format!("cn=Roundtrip,{test_ou}");
+        let moved = format!("cn=Roundtrip Renamed,{people}");
+        remove_if_present(&env, &[&created, &moved]).await;
+        let (app, cookie) = real_login(&env).await;
+        let csrf = csrf(&app, &cookie).await;
+
+        // create
+        let res = app.clone().oneshot(get_with_cookie(&format!("/entries/new?parent={}", ldap_explorer::web::view::q(&test_ou)), &cookie)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let res = app
+            .clone()
+            .oneshot(post_form("/entries", Some(&cookie), &[
+                ("csrf", &csrf), ("dn", &created), ("object_classes", "top\ninetOrgPerson"),
+                ("attr", "cn"), ("values", "Roundtrip"),
+                ("attr", "sn"), ("values", "Test"),
+                ("attr", "mail"), ("values", "r1@x\r\nr2@x"),
+                ("attr", ""), ("values", ""),
+            ]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+        assert!(location(&res).ends_with("&msg=created"));
+        assert_eq!(values(&read(&env, &created).await.unwrap(), "mail"), vec!["r1@x", "r2@x"]);
+
+        // modify: remove+add mail values, replace sn, add description
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/edit?dn={}", ldap_explorer::web::view::q(&created)), &cookie)).await.unwrap()).await;
+        assert!(html.contains("r1@x"), "{html}");
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/modify", Some(&cookie), &[
+                ("csrf", &csrf), ("dn", &created), ("step", "preview"),
+                ("e.attr", "mail"), ("e.values", "r2@x\nr3@x"),
+                ("e.attr", "sn"), ("e.values", "Tested"), ("replace", "sn"),
+                ("attr", "description"), ("values", "hello"),
+            ]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let html = body_string(res).await;
+        assert!(html.contains("r1@x") && html.contains("r3@x") && html.contains("Tested"), "before/after summary: {html}");
+        assert_eq!(values(&read(&env, &created).await.unwrap(), "sn"), vec!["Test"], "nothing written before confirm");
+        let token = token_from(&html);
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/modify", Some(&cookie), &[("csrf", &csrf), ("dn", &created), ("step", "confirm"), ("token", &token)]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+        let e = read(&env, &created).await.unwrap();
+        assert_eq!(values(&e, "mail"), vec!["r2@x", "r3@x"]);
+        assert_eq!(values(&e, "sn"), vec!["Tested"]);
+        assert_eq!(values(&e, "description"), vec!["hello"]);
+        // the token is single-use
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/modify", Some(&cookie), &[("csrf", &csrf), ("dn", &created), ("step", "confirm"), ("token", &token)]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+        // rename + move
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/rename", Some(&cookie), &[
+                ("csrf", &csrf), ("dn", &created), ("step", "preview"),
+                ("new_rdn", "cn=Roundtrip Renamed"), ("new_parent", &people), ("delete_old", "on"),
+            ]))
+            .await
+            .unwrap();
+        let html = body_string(res).await;
+        assert!(html.contains(&moved) && html.contains("references"), "{html}");
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/rename", Some(&cookie), &[("csrf", &csrf), ("dn", &created), ("step", "confirm"), ("token", &token_from(&html))]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+        assert!(location(&res).contains("msg=renamed"));
+        assert!(read(&env, &created).await.is_err());
+        let e = read(&env, &moved).await.unwrap();
+        assert_eq!(values(&e, "cn"), vec!["Roundtrip Renamed"], "old RDN value deleted");
+
+        // delete with confirmation
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/delete?dn={}", ldap_explorer::web::view::q(&moved)), &cookie)).await.unwrap()).await;
+        assert!(html.contains(&moved));
+        let res = app.clone().oneshot(post_form("/entry/delete", Some(&cookie), &[("csrf", &csrf), ("dn", &moved)])).await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST, "explicit confirmation required");
+        assert!(read(&env, &moved).await.is_ok());
+        let res = app.clone().oneshot(post_form("/entry/delete", Some(&cookie), &[("csrf", &csrf), ("dn", &moved), ("confirm", "yes")])).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER);
+        assert!(location(&res).contains("msg=deleted"));
+        assert!(read(&env, &moved).await.unwrap_err().to_string().contains("No such object"));
+    }
+
+    #[tokio::test]
+    async fn delete_non_leaf_blocked() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let csrf = csrf(&app, &cookie).await;
+        let people = format!("ou=people,{}", env.base);
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/delete?dn={}", ldap_explorer::web::view::q(&people)), &cookie)).await.unwrap()).await;
+        assert!(html.contains("child entries"), "{html}");
+        let res = app.clone().oneshot(post_form("/entry/delete", Some(&cookie), &[("csrf", &csrf), ("dn", &people), ("confirm", "yes")])).await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+        assert!(body_string(res).await.contains("child entries"));
+        assert!(read(&env, &people).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn delete_naming_context_root_blocked() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let csrf = csrf(&app, &cookie).await;
+        let res = app.clone().oneshot(post_form("/entry/delete", Some(&cookie), &[("csrf", &csrf), ("dn", &env.base), ("confirm", "yes")])).await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+        assert!(body_string(res).await.contains("naming-context root"));
+    }
+
+    #[tokio::test]
+    async fn add_missing_required_attr_surfaces_65() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let csrf = csrf(&app, &cookie).await;
+        let dn = format!("cn=NoSurname,ou=test,{}", env.base);
+        let res = app
+            .clone()
+            .oneshot(post_form("/entries", Some(&cookie), &[
+                ("csrf", &csrf), ("dn", &dn), ("object_classes", "inetOrgPerson"), ("attr", "cn"), ("values", "NoSurname"),
+            ]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let html = body_string(res).await;
+        assert!(html.contains("Object class violation") && html.contains("LDAP result code 65"), "{html}");
+        assert!(html.contains("NoSurname"), "form values kept");
+    }
+
     #[tokio::test]
     async fn search_subtree_finds_user() {
         let Some(env) = ldap_env() else { return };

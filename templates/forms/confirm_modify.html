@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Review changes · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide narrow-form">
+  <div class="page-head"><div>
+    <h1 class="title-large">Review changes to {{ label }}</h1>
+    <p class="dn"><code>{{ dn }}</code></p>
+  </div></div>
+  <table class="data">
+    <thead><tr><th>Attribute</th><th>Change</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.attr }}</td>
+        <td>{% for (cls, label) in r.ops %}<span class="op {{ cls }}">{{ label }}</span> {% endfor %}</td>
+        <td><ul class="values">{% for v in r.before %}<li{% if v.changed %} class="val-removed"{% endif %}>{{ v.text }}</li>{% endfor %}{% if r.before.is_empty() %}<li class="muted">—</li>{% endif %}</ul></td>
+        <td><ul class="values">{% for v in r.after %}<li{% if v.changed %} class="val-added"{% endif %}>{{ v.text }}</li>{% endfor %}{% if r.after.is_empty() %}<li class="muted">— removed</li>{% endif %}</ul></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/entry/modify" class="actions actions-end">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <input type="hidden" name="dn" value="{{ dn }}">
+    <input type="hidden" name="step" value="confirm">
+    <input type="hidden" name="token" value="{{ token }}">
+    <a class="btn" href="/entry/edit?dn={{ dn_q }}">Back to edit</a>
+    <button type="submit" class="btn btn-primary"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-circle-check"></use></svg>Apply changes</button>
+  </form>
+</div>
+{% endblock %}

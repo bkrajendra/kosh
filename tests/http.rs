@@ -216,3 +216,37 @@ async fn login_page_uses_icon_sprite() {
     let html = body_string(app().oneshot(get("/")).await.unwrap()).await;
     assert!(html.contains("/static/icons.svg#fa-"), "{html}");
 }
+
+#[tokio::test]
+async fn mutations_require_csrf() {
+    let app = fake_app(&[]).await;
+    let cookie = login(&app).await;
+    for uri in ["/entries", "/entry/modify", "/entry/rename", "/entry/delete"] {
+        let res = app.clone().oneshot(post_form(uri, Some(&cookie), &[("csrf", "nope"), ("dn", "cn=a,dc=x")])).await.unwrap();
+        assert_eq!(res.status(), StatusCode::FORBIDDEN, "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn modify_confirm_without_preview_token_rejected() {
+    let app = fake_app(&[]).await;
+    let cookie = login(&app).await;
+    let csrf = csrf_from(&body_string(app.clone().oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap()).await);
+    for uri in ["/entry/modify", "/entry/rename"] {
+        let res = app
+            .clone()
+            .oneshot(post_form(uri, Some(&cookie), &[("csrf", &csrf), ("dn", "cn=a,dc=x"), ("step", "confirm"), ("token", "forged")]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST, "{uri}");
+        assert!(body_string(res).await.contains("expired"));
+    }
+}
+
+#[tokio::test]
+async fn write_routes_redirect_without_session() {
+    let app = fake_app(&[]).await;
+    for uri in ["/entries/new?parent=dc%3Dx", "/entry/edit?dn=dc%3Dx", "/entry/rename?dn=dc%3Dx", "/entry/delete?dn=dc%3Dx"] {
+        assert_eq!(app.clone().oneshot(get(uri)).await.unwrap().status(), StatusCode::SEE_OTHER, "{uri}");
+    }
+}

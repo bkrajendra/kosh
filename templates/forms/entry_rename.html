@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Rename or move {{ label }} · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide narrow-form">
+  <nav class="crumbs" aria-label="Location"><a href="/explorer?dn={{ dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-chevron-right"></use></svg>Back to {{ label }}</a></nav>
+  <div class="page-head"><div>
+    <h1 class="title-large">Rename or move {{ label }}</h1>
+    <p class="dn"><code>{{ dn }}</code></p>
+  </div></div>
+  {% include "partials/alerts.html" %}
+  {% if let Some(p) = preview %}
+  <div class="panel">
+    <dl class="dn-compare">
+      <dt>Current DN</dt><dd>{{ dn }}</dd>
+      <dt>New DN</dt><dd class="dn-new">{{ p.new_dn }}</dd>
+    </dl>
+    <div class="alert alert-warn gap-top"><svg class="fa alert-icon" aria-hidden="true"><use href="/static/icons.svg#fa-triangle-exclamation"></use></svg><div class="alert-body"><p>Check references before you continue</p><p class="alert-detail">{{ warning }}</p></div></div>
+    <form method="post" action="/entry/rename" class="actions actions-end">
+      <input type="hidden" name="csrf" value="{{ header.csrf }}">
+      <input type="hidden" name="dn" value="{{ dn }}">
+      <input type="hidden" name="step" value="confirm">
+      <input type="hidden" name="token" value="{{ p.token }}">
+      <a class="btn" href="/entry/rename?dn={{ dn_q }}">Back</a>
+      <button type="submit" class="btn btn-primary"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-arrows-up-down-left-right"></use></svg>Rename / move</button>
+    </form>
+  </div>
+  {% else %}
+  <form method="post" action="/entry/rename" class="panel">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <input type="hidden" name="dn" value="{{ dn }}">
+    <input type="hidden" name="step" value="preview">
+    <div class="field">
+      <label for="new_rdn">New RDN</label>
+      <input id="new_rdn" name="new_rdn" type="text" value="{{ new_rdn }}" required spellcheck="false" class="mono">
+      <p class="help">One component, such as <code>cn=New Name</code>.</p>
+    </div>
+    <div class="field gap-top">
+      <label for="new_parent">Parent DN</label>
+      <input id="new_parent" name="new_parent" type="text" value="{{ new_parent }}" spellcheck="false" class="mono">
+      <p class="help">Change this to move the entry under a different parent.</p>
+    </div>
+    <label class="check gap-top"><input type="checkbox" name="delete_old"{% if delete_old %} checked{% endif %}> Remove the old RDN value from the entry</label>
+    <p class="help">{{ warning }}</p>
+    <div class="actions actions-end">
+      <a class="btn" href="/explorer?dn={{ dn_q }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">Preview<svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-arrow-right"></use></svg></button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

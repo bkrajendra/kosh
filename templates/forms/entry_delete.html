@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ label }} · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block main_class %}page page-center{% endblock %}
+{% block content %}
+<section class="sheet sheet-wide">
+  <div class="sheet-head">
+    <span class="danger-icon" aria-hidden="true"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-trash"></use></svg></span>
+    <h1 class="title-large">Delete {{ label }}?</h1>
+    <p class="muted">This permanently removes one entry from the directory. It cannot be undone from this tool.</p>
+  </div>
+  {% include "partials/alerts.html" %}
+  <dl class="dn-compare"><dt>DN</dt><dd>{{ dn }}</dd></dl>
+  {% if blocked %}
+  <div class="actions actions-end"><a class="btn" href="/explorer?dn={{ dn_q }}">Back to entry</a></div>
+  {% else %}
+  <form method="post" action="/entry/delete">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <input type="hidden" name="dn" value="{{ dn }}">
+    <label class="check gap-top"><input type="checkbox" name="confirm" value="yes" required> I understand that this entry will be permanently deleted</label>
+    <div class="actions actions-end">
+      <a class="btn" href="/explorer?dn={{ dn_q }}">Cancel</a>
+      <button type="submit" class="btn btn-destructive-solid"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-trash"></use></svg>Delete entry</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

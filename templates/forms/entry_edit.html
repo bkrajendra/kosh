@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ label }} · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide narrow-form">
+  <nav class="crumbs" aria-label="Location"><a href="/explorer?dn={{ dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-chevron-right"></use></svg>Back to {{ label }}</a></nav>
+  <div class="page-head"><div>
+    <h1 class="title-large">Edit {{ label }}</h1>
+    <p class="dn"><code>{{ dn }}</code></p>
+  </div></div>
+  {% include "partials/alerts.html" %}
+  <form method="post" action="/entry/modify" class="panel">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <input type="hidden" name="dn" value="{{ dn }}">
+    <input type="hidden" name="step" value="preview">
+    <p class="group-caption">Attributes <span class="muted">— one value per line; clear a box to remove the attribute</span></p>
+    <div class="group edit-rows">
+      {% for a in attrs %}
+      <div class="edit-row">
+        <label class="attr-name" for="attr-{{ loop.index }}">{{ a.name }}</label>
+        <input type="hidden" name="e.attr" value="{{ a.name }}">
+        <textarea id="attr-{{ loop.index }}" name="e.values" rows="{{ a.lines }}" spellcheck="false">{{ a.text }}</textarea>
+        <div class="attr-opts"><label class="check"><input type="checkbox" name="replace" value="{{ a.name }}"{% if a.replace %} checked{% endif %}> Replace all values in one operation</label></div>
+      </div>
+      {% endfor %}
+      {% for (name, why) in readonly %}
+      <div class="edit-row"><span class="attr-name">{{ name }}</span><span class="readonly"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-lock"></use></svg> {{ why }}</span></div>
+      {% endfor %}
+    </div>
+    <p class="group-caption gap-top">Add attributes</p>
+    <div class="group edit-rows">
+      {% for (name, values) in new_rows %}
+      <div class="edit-row">
+        <input name="attr" type="text" value="{{ name }}" placeholder="attribute" spellcheck="false" class="mono" aria-label="New attribute name">
+        <textarea name="values" rows="1" spellcheck="false" aria-label="Values">{{ values }}</textarea>
+      </div>
+      {% endfor %}
+      <template id="new-attr-row">
+      <div class="edit-row">
+        <input name="attr" type="text" placeholder="attribute" spellcheck="false" class="mono" aria-label="New attribute name">
+        <textarea name="values" rows="1" spellcheck="false" aria-label="Values"></textarea>
+      </div>
+      </template>
+    </div>
+    <button type="button" class="btn btn-quiet btn-small" data-add-row="new-attr-row"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-plus"></use></svg>Add attribute</button>
+    <div class="actions actions-end">
+      <a class="btn" href="/explorer?dn={{ dn_q }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">Review changes<svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-arrow-right"></use></svg></button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}New entry · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide narrow-form">
+  <nav class="crumbs" aria-label="Location"><a href="/explorer?dn={{ parent_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-chevron-right"></use></svg>Back to {{ parent }}</a></nav>
+  <div class="page-head"><div>
+    <h1 class="title-large">New entry</h1>
+    <p class="muted">The server validates the schema. Nothing is added automatically — include every required attribute, including the RDN attribute.</p>
+  </div></div>
+  {% include "partials/alerts.html" %}
+  <form method="post" action="/entries" class="panel">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <div class="field">
+      <label for="dn">Distinguished name</label>
+      <input id="dn" name="dn" type="text" value="{{ dn }}" required spellcheck="false" class="mono">
+      <p class="help">For example <code>cn=Jane Doe,{{ parent }}</code></p>
+    </div>
+    <div class="field gap-top">
+      <label for="object_classes">Object classes <span class="muted">— one per line</span></label>
+      <textarea id="object_classes" name="object_classes" rows="3" spellcheck="false" required>{{ object_classes }}</textarea>
+    </div>
+    <p class="group-caption gap-top">Attributes <span class="muted">— one value per line</span></p>
+    <div class="group edit-rows">
+      {% for (name, values) in rows %}
+      <div class="edit-row">
+        <input name="attr" type="text" value="{{ name }}" placeholder="attribute" spellcheck="false" class="mono" aria-label="Attribute name">
+        <textarea name="values" rows="1" spellcheck="false" aria-label="Values">{{ values }}</textarea>
+      </div>
+      {% endfor %}
+      <template id="new-attr-row">
+      <div class="edit-row">
+        <input name="attr" type="text" placeholder="attribute" spellcheck="false" class="mono" aria-label="Attribute name">
+        <textarea name="values" rows="1" spellcheck="false" aria-label="Values"></textarea>
+      </div>
+      </template>
+    </div>
+    <button type="button" class="btn btn-quiet btn-small" data-add-row="new-attr-row"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-plus"></use></svg>Add attribute</button>
+    <div class="actions actions-end">
+      <a class="btn" href="/explorer?dn={{ parent_q }}">Cancel</a>
+      <button type="submit" class="btn btn-primary"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-plus"></use></svg>Create entry</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
