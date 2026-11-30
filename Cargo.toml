@@ -1,0 +1,28 @@
+[package]
+name = "ldap-explorer"
+version = "0.1.0"
+edition = "2024"
+description = "Single-binary, browser-based LDAP directory explorer"
+license = "MIT"
+
+[dependencies]
+askama = "0.16"
+axum = { version = "0.8", features = ["macros"] }
+clap = { version = "4", features = ["derive", "env"] }
+futures-util = "0.3"
+getrandom = "0.3"
+ldap3 = { version = "0.12", default-features = false }
+secrecy = "0.10"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[profile.release]
+strip = true
+lto = "thin"

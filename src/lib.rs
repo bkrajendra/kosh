@@ -1,0 +1,7 @@
+//! LDAP Directory Explorer library crate; `main.rs` is a thin launcher.
+pub mod assets;
+pub mod config;
+pub mod state;
+pub mod web;
+
+pub use web::router as build_app;
