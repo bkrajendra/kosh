@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Search · LDAP Explorer{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide">
+  <div class="page-head">
+    <div>
+      <h1 class="title-large">Search</h1>
+      <p class="muted">Find entries by attribute, or write any LDAP filter.</p>
+    </div>
+  </div>
+
+  <form method="get" action="/search" class="panel search-form">
+    <div class="fields">
+      <div class="field">
+        <label for="attr">Attribute</label>
+        <input id="attr" name="attr" type="text" list="attr-suggestions" value="{{ attr }}" spellcheck="false" class="mono">
+        <datalist id="attr-suggestions">{% for a in suggested %}<option value="{{ a }}">{% endfor %}</datalist>
+      </div>
+      <div class="field">
+        <label for="match">Match</label>
+        <select id="match" name="match">
+          <option value="contains"{% if match_ == "contains" %} selected{% endif %}>contains</option>
+          <option value="starts"{% if match_ == "starts" %} selected{% endif %}>starts with</option>
+          <option value="equals"{% if match_ == "equals" %} selected{% endif %}>equals</option>
+        </select>
+      </div>
+      <div class="field field-grow">
+        <label for="value">Value</label>
+        <input id="value" name="value" type="text" value="{{ value }}" placeholder="e.g. smith" spellcheck="false" autofocus>
+      </div>
+    </div>
+
+    <div class="field gap-top">
+      <label for="filter">LDAP filter <span class="muted">— optional, overrides the fields above</span></label>
+      <input id="filter" name="filter" type="text" value="{{ filter }}" placeholder="(&amp;(objectClass=person)(mail=*@example.org))" spellcheck="false" class="mono">
+    </div>
+
+    <div class="fields gap-top">
+      <div class="field field-grow">
+        <label for="base">Search base</label>
+        <input id="base" name="base" type="text" value="{{ base }}" spellcheck="false" class="mono">
+      </div>
+      <div class="field">
+        <label>Scope</label>
+        <div class="segmented segmented-form" role="radiogroup" aria-label="Scope">
+          <label><input type="radio" name="scope" value="base"{% if scope == "base" %} checked{% endif %}><span>Base</span></label>
+          <label><input type="radio" name="scope" value="one"{% if scope == "one" %} checked{% endif %}><span>One level</span></label>
+          <label><input type="radio" name="scope" value="sub"{% if scope == "sub" %} checked{% endif %}><span>Subtree</span></label>
+        </div>
+      </div>
+      <div class="field field-narrow">
+        <label for="limit">Max results</label>
+        <input id="limit" name="limit" type="number" min="1" max="{{ max_limit }}" value="{{ limit }}">
+      </div>
+    </div>
+    <div class="actions actions-end"><button type="submit" class="btn btn-primary">Search</button></div>
+  </form>
+
+  {% include "partials/alerts.html" %}
+
+  {% if let Some(f) = ran_filter %}
+  <p class="group-caption">{{ results.len() }} result{% if results.len() != 1 %}s{% endif %} <span class="muted">for <code>{{ f }}</code></span></p>
+  {% if truncated %}<div class="alert alert-warn"><p>Results may be incomplete</p><p class="alert-detail">The limit of {{ limit }} entries or a server-side limit was reached. Narrow the filter or search base.</p></div>{% endif %}
+  {% if !results.is_empty() %}
+  <table class="data">
+    <thead><tr><th>Name</th><th>Distinguished name</th><th>Kind</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr>
+        <td><a href="{{ r.href }}" class="result-name kind-{{ r.kind_class }}"><span class="kind-icon" aria-hidden="true"></span>{{ r.label }}</a></td>
+        <td class="mono">{{ r.dn }}</td>
+        <td class="muted">{{ r.kind_label }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

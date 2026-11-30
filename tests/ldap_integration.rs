@@ -104,6 +104,41 @@ mod web {
     }
 
     #[tokio::test]
+    async fn search_subtree_finds_user() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie("/search?scope=sub&attr=mail&match=starts&value=asmith", &cookie)).await.unwrap()).await;
+        assert!(html.contains("Smith, Alice"), "{html}");
+        assert!(html.contains("1 result"));
+        let html = body_string(app.oneshot(get_with_cookie("/search?scope=sub&filter=%28objectClass%3DgroupOfNames%29", &cookie)).await.unwrap()).await;
+        assert!(html.contains("cn=admins,ou=groups,dc=example,dc=org"));
+    }
+
+    #[tokio::test]
+    async fn search_base_scope_returns_one() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie("/search?scope=base&base=ou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg&filter=%28objectClass%3D*%29", &cookie)).await.unwrap()).await;
+        assert!(html.contains("1 result"), "{html}");
+        let html = body_string(app.clone().oneshot(get_with_cookie("/search?scope=one&base=ou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg&filter=%28objectClass%3D*%29", &cookie)).await.unwrap()).await;
+        assert!(html.contains("2 results"), "{html}");
+        let html = body_string(app.oneshot(get_with_cookie("/search?scope=sub&filter=%28objectClass%3D*%29&limit=2", &cookie)).await.unwrap()).await;
+        assert!(html.contains("may be incomplete"), "{html}");
+    }
+
+    #[tokio::test]
+    async fn invalid_filter_shows_error() {
+        let Some(env) = ldap_env() else { return };
+        let (app, cookie) = real_login(&env).await;
+        let res = app.clone().oneshot(get_with_cookie("/search?scope=sub&filter=%28%28broken", &cookie)).await.unwrap();
+        let html = body_string(res).await;
+        assert!(html.contains("Invalid search filter"), "{html}");
+        // the session survives a bad filter
+        let res = app.oneshot(get_with_cookie("/search", &cookie)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
     async fn explorer_flow_lists_children() {
         let Some(env) = ldap_env() else { return };
         let (app, cookie) = real_login(&env).await;

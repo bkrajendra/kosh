@@ -465,3 +465,20 @@ table.data td.mono, table.data td code { word-break: break-all; }
   .toolbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .btn { box-shadow: inset 0 0 0 1px currentColor; }
 }
+
+/* ---------- Search form ---------- */
+.field-grow { grid-column: span 2; }
+@media (max-width: 760px) { .field-grow { grid-column: auto; } }
+.segmented-form { display: flex; width: 100%; }
+.segmented-form label { flex: 1; position: relative; cursor: pointer; }
+.segmented-form input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented-form span { display: block; text-align: center; padding: 0.3125rem 0.75rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease); }
+.segmented-form label:hover span { background: var(--fill); }
+.segmented-form input:checked + span { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); font-weight: 600; }
+.segmented-form input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--tint) 55%, transparent); }
+.result-name { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+.result-name.kind-orgunit .kind-icon { background: var(--k-orgunit); }
+.result-name.kind-container .kind-icon { background: transparent; box-shadow: inset 0 0 0 2px var(--k-container); }
+.result-name.kind-user .kind-icon { background: var(--k-user); border-radius: 50%; }
+.result-name.kind-group .kind-icon { background: var(--k-group); border-radius: 50%; }
+.gap-top { margin-top: 1rem; }

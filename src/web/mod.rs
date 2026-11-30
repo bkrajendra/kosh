@@ -12,7 +12,7 @@ use axum::routing::{get, post};
 
 use crate::assets;
 use crate::state::AppState;
-use handlers::{auth, entry, tree};
+use handlers::{auth, entry, search, tree};
 
 /// Maximum accepted request body (forms only; no uploads).
 pub const BODY_LIMIT: usize = 256 * 1024;
@@ -28,6 +28,7 @@ pub fn router(state: AppState) -> Router {
         .route("/tree/children", get(tree::children))
         .route("/entry", get(entry::entry))
         .route("/entry/binary", get(entry::binary))
+        .route("/search", get(search::search))
         .route("/healthz", get(healthz))
         .route("/static/app.css", get(assets::css))
         .route("/static/app.js", get(assets::js))

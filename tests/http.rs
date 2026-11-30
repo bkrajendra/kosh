@@ -195,3 +195,9 @@ async fn connect_with_missing_fields_shows_login_error() {
     assert!(html.contains("Bind DN is required"), "{html}");
     assert!(html.contains("<form"), "login form re-rendered");
 }
+
+#[tokio::test]
+async fn search_redirects_without_session() {
+    let res = fake_app(&[]).await.oneshot(get("/search?filter=x")).await.unwrap();
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+}
