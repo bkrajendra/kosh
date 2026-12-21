@@ -231,6 +231,72 @@ mod web {
         assert!(read(&env, &moved).await.unwrap_err().to_string().contains("No such object"));
     }
 
+    /// Membership from both sides: add a user to a group from the user's
+    /// Groups page, then remove them from the group's Members page.
+    #[tokio::test]
+    async fn membership_add_from_user_remove_from_group() {
+        let Some(env) = ldap_env() else { return };
+        let user = format!(r"cn=Smith\, Alice,ou=people,{}", env.base);
+        let group = format!("cn=admins,ou=groups,{}", env.base);
+        {
+            let mut ldap = env.bind().await;
+            let vals: std::collections::HashSet<String> = [user.clone()].into();
+            let _ = ldap.modify(&group, vec![ldap3::Mod::Delete("member".to_string(), vals)]).await;
+        }
+        let (app, cookie) = real_login(&env).await;
+        let csrf = csrf(&app, &cookie).await;
+        let uq = kosh::web::view::q(&user);
+        let gq = kosh::web::view::q(&group);
+
+        // The user's Groups page: no groups yet, admins offered by search.
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/groups?dn={uq}"), &cookie)).await.unwrap()).await;
+        assert!(html.contains("Not a member of any group."), "{html}");
+        let html = body_string(app.clone().oneshot(frag(&format!("/entry/groups/lookup?dn={uq}&q=adm"), &cookie)).await.unwrap()).await;
+        assert!(html.contains(&group) && !html.contains("<html"), "{html}");
+
+        // Add → review → apply.
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/groups", Some(&cookie), &[("csrf", &csrf), ("dn", &user), ("step", "preview"), ("add", &group)]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let html = body_string(res).await;
+        assert!(html.contains("op-add") && html.contains("admins"), "{html}");
+        assert!(!values(&read(&env, &group).await.unwrap(), "member").iter().any(|m| kosh::ldap::dn::eq_ignore_case(m, &user)), "nothing written before confirm");
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/groups", Some(&cookie), &[("csrf", &csrf), ("dn", &user), ("step", "confirm"), ("token", &token_from(&html))]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+        assert!(location(&res).contains("msg=membership"));
+        assert!(values(&read(&env, &group).await.unwrap(), "member").iter().any(|m| kosh::ldap::dn::eq_ignore_case(m, &user)));
+
+        // The group's Members page lists the user, and search no longer offers them.
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/members?dn={gq}"), &cookie)).await.unwrap()).await;
+        assert!(html.contains("Smith, Alice") && html.contains("name=\"remove\""), "{html}");
+        let html = body_string(app.clone().oneshot(frag(&format!("/entry/members/lookup?dn={gq}&q=asmith"), &cookie)).await.unwrap()).await;
+        assert!(!html.contains("Smith, Alice") && !html.contains("Smith\\2C"), "existing members are not offered: {html}");
+
+        // Remove → review → apply.
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/members", Some(&cookie), &[("csrf", &csrf), ("dn", &group), ("step", "preview"), ("remove", &user)]))
+            .await
+            .unwrap();
+        let html = body_string(res).await;
+        assert!(html.contains("op-delete"), "{html}");
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/members", Some(&cookie), &[("csrf", &csrf), ("dn", &group), ("step", "confirm"), ("token", &token_from(&html))]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+        let members = values(&read(&env, &group).await.unwrap(), "member");
+        assert!(!members.iter().any(|m| kosh::ldap::dn::eq_ignore_case(m, &user)) && !members.is_empty(), "{members:?}");
+    }
+
     #[tokio::test]
     async fn delete_non_leaf_blocked() {
         let Some(env) = ldap_env() else { return };

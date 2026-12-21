@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Kosh{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide narrow-form">
+  <nav class="crumbs" aria-label="Location"><a href="/explorer?dn={{ dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-chevron-right"></use></svg>Back to {{ label }}</a></nav>
+  <div class="page-head"><div>
+    <h1 class="title-large">{{ heading }}</h1>
+    <p class="dn"><code>{{ dn }}</code></p>
+    <p class="muted">{{ intro }}</p>
+  </div></div>
+  {% include "partials/alerts.html" %}
+  <form method="post" action="{{ path }}" class="panel" data-membership>
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <input type="hidden" name="dn" value="{{ dn }}">
+
+    <p class="group-caption">{{ add_caption }}</p>
+    <div class="member-search">
+      <input type="search" name="q" value="{{ query }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off" spellcheck="false" data-member-search="{{ path }}/lookup?dn={{ dn_q }}">
+      <button type="submit" name="step" value="search" class="btn" data-busy-label="Searching…"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-magnifying-glass"></use></svg>Search</button>
+    </div>
+    <div class="group pick-list pick-selected" id="member-selected"{% if selected.is_empty() %} hidden{% endif %}>
+      <p class="pick-heading">To add</p>
+      {% for r in selected %}
+      <label class="pick-row" data-pick-value="{{ r.value }}">
+        <input type="checkbox" name="add" value="{{ r.value }}" checked>
+        <span class="pick-text"><span class="pick-label">{{ r.label }}</span><span class="pick-detail">{{ r.detail }}</span></span>
+        <span class="pick-action">Add</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="group pick-list" id="member-results" aria-live="polite">{% include "partials/member_results.html" %}</div>
+
+    <p class="group-caption gap-top">{{ current_caption }} <span class="count">{{ current.len() }}</span></p>
+    <div class="group pick-list">
+      {% for r in current %}
+      <label class="pick-row pick-current">
+        <input type="checkbox" name="remove" value="{{ r.value }}"{% if r.checked %} checked{% endif %}>
+        <span class="pick-text"><span class="pick-label">{% if let Some(href) = r.href %}<a href="{{ href }}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</span><span class="pick-detail">{{ r.detail }}</span></span>
+        <span class="pick-action">Remove</span>
+      </label>
+      {% endfor %}
+      {% if current.is_empty() %}<p class="pick-empty">{{ empty_current }}</p>{% endif %}
+    </div>
+    {% if current_truncated %}<p class="group-footer">The list was cut short by the server's size limit.</p>{% endif %}
+
+    <div class="actions actions-end">
+      <a class="btn" href="/explorer?dn={{ dn_q }}">Cancel</a>
+      <button type="submit" name="step" value="preview" class="btn btn-primary" data-busy-label="Checking…">Review changes<svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-arrow-right"></use></svg></button>
+    </div>
+  </form>
+</div>
+{% endblock %}

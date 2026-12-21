@@ -9,6 +9,7 @@ use std::fmt;
 use std::sync::{Mutex, RwLock};
 use std::time::Instant;
 
+use crate::membership::MemberChange;
 use crate::mutate::ModSpec;
 
 pub use store::SessionStore;
@@ -53,6 +54,8 @@ impl fmt::Debug for SessionId {
 pub enum PendingOp {
     Modify { dn: String, mods: Vec<ModSpec> },
     Rename { dn: String, new_rdn: String, new_parent: Option<String>, delete_old: bool },
+    /// Group membership changes made from the entry `dn` (a group or a user).
+    Membership { dn: String, changes: Vec<MemberChange> },
 }
 
 /// Connection facts captured at login.

@@ -4,7 +4,7 @@ use askama::Template;
 
 use crate::error::Alert;
 use crate::ldap::dn;
-use crate::ldap::entry::{EntryData, node_kind};
+use crate::ldap::entry::{EntryData, NodeKind, node_kind};
 use crate::session::Session;
 
 /// Percent-encode for a query-string value.
@@ -89,6 +89,9 @@ pub struct EntryView {
     pub operational: Vec<AttrView>,
     pub binary: Vec<BinaryAttrView>,
     pub is_root: bool,
+    /// Shows the Members (group) or Groups (user) action.
+    pub is_group: bool,
+    pub is_user: bool,
     pub parent_q: Option<String>,
     /// Ancestors from the naming context (or top) down to the parent.
     pub breadcrumbs: Vec<Crumb>,
@@ -153,6 +156,8 @@ impl EntryView {
             operational: d.operational.iter().map(|(k, v)| AttrView::new(k, v)).collect(),
             binary,
             is_root: naming_contexts.iter().any(|nc| dn::eq_ignore_case(nc, &d.dn)),
+            is_group: kind == NodeKind::Group,
+            is_user: kind == NodeKind::User,
             parent_q: dn::parent(&d.dn).map(|p| q(&p)),
             breadcrumbs: breadcrumbs(&d.dn, naming_contexts),
         }

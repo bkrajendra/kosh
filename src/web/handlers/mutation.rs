@@ -14,7 +14,7 @@ use crate::error::{Alert, AppError, AppResult, render};
 use crate::ldap::dn;
 use crate::ldap::entry::{EntryData, read_entry};
 use crate::ldap::mutations;
-use crate::mutate::{EditedAttr, ModKind, ModSpec, diff_attributes, is_protected_root, line_editable, new_dn, parse_create, parse_values};
+use crate::mutate::{EditedAttr, ModKind, ModSpec, diff_attributes, is_protected_root, line_editable, new_dn, parse_create, parse_values, rdn_values_removed};
 use crate::session::PendingOp;
 use crate::web::middleware::SessionCtx;
 use crate::web::view::{HeaderView, is_password_attr, q};
@@ -343,6 +343,20 @@ pub async fn modify(ctx: SessionCtx, Form(pairs): Form<Vec<(String, String)>>) -
         return (StatusCode::BAD_REQUEST, render(&edit_page(&ctx, &data, Some(&f), alerts))).into_response();
     }
     let mods = diff_attributes(&data.user, &edited);
+    let naming = rdn_values_removed(&dn::rdn_avas(&data.dn), &mods);
+    if !naming.is_empty() {
+        let alerts = naming
+            .into_iter()
+            .map(|(a, v)| {
+                AppError::InvalidInput(format!(
+                    "{a} \"{v}\" is part of this entry's DN, so it can't be removed or changed here. \
+                     Keep \"{v}\" in the {a} box, and use Rename or Move to change it."
+                ))
+                .alert()
+            })
+            .collect();
+        return (StatusCode::BAD_REQUEST, render(&edit_page(&ctx, &data, Some(&f), alerts))).into_response();
+    }
     if mods.is_empty() {
         return render(&edit_page(&ctx, &data, Some(&f), vec![Alert::info("No changes to apply.")]));
     }

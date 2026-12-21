@@ -80,6 +80,29 @@ pub fn diff_attributes(before: &[(String, Vec<String>)], edited: &[EditedAttr]) 
     mods
 }
 
+/// RDN values (attribute, value) that `mods` would remove. Servers refuse such
+/// a Modify ("Not allowed on RDN", result 67); the name changes via ModifyDN.
+/// Values are compared case-insensitively, as naming attributes usually are.
+pub fn rdn_values_removed(rdn_avas: &[(String, String)], mods: &[ModSpec]) -> Vec<(String, String)> {
+    let has = |vals: &[String], v: &str| vals.iter().any(|x| x.eq_ignore_ascii_case(v));
+    rdn_avas
+        .iter()
+        .filter(|(attr, value)| {
+            let mut present = true;
+            for m in mods.iter().filter(|m| m.attr.eq_ignore_ascii_case(attr)) {
+                present = match m.op {
+                    ModKind::Delete if m.values.is_empty() => false,
+                    ModKind::Delete => present && !has(&m.values, value),
+                    ModKind::Add => present || has(&m.values, value),
+                    ModKind::Replace => has(&m.values, value),
+                };
+            }
+            !present
+        })
+        .cloned()
+        .collect()
+}
+
 /// DN after a ModifyDN with `new_rdn` and optional `new_parent`.
 pub fn new_dn(dn_str: &str, new_rdn: &str, new_parent: Option<&str>) -> Result<String, AppError> {
     let rdn = dn::validate_rdn_str(new_rdn)?;
@@ -215,6 +238,21 @@ mod tests {
     #[test]
     fn diff_new_attr_without_values_is_ignored() {
         assert!(diff_attributes(&before(), &[ed("title", &[], false)]).is_empty());
+    }
+
+    #[test]
+    fn rdn_value_removal_is_detected() {
+        let rdn = vec![("uid".to_string(), "U10".to_string())];
+        let del = |v: &[&str]| ModSpec { op: ModKind::Delete, attr: "uid".into(), values: s(v) };
+        let add = |v: &[&str]| ModSpec { op: ModKind::Add, attr: "UID".into(), values: s(v) };
+        let rep = |v: &[&str]| ModSpec { op: ModKind::Replace, attr: "uid".into(), values: s(v) };
+        assert_eq!(rdn_values_removed(&rdn, &[del(&["U10"]), add(&["U11"])]), rdn, "edit U10 → U11");
+        assert_eq!(rdn_values_removed(&rdn, &[rep(&["U11"])]), rdn);
+        assert_eq!(rdn_values_removed(&rdn, &[del(&[])]), rdn, "attribute cleared");
+        assert!(rdn_values_removed(&rdn, &[add(&["alias"])]).is_empty(), "extra values are fine");
+        assert!(rdn_values_removed(&rdn, &[rep(&["u10", "alias"])]).is_empty(), "case-insensitive");
+        assert!(rdn_values_removed(&rdn, &[del(&["old"])]).is_empty());
+        assert!(rdn_values_removed(&rdn, &[ModSpec { op: ModKind::Delete, attr: "mail".into(), values: vec![] }]).is_empty());
     }
 
     #[test]

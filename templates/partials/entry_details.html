@@ -17,6 +17,8 @@
   <div class="entry-actions" role="toolbar" aria-label="Entry actions">
     <div class="btn-row">
       <a class="btn" href="/entry/edit?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-pen"></use></svg>Edit</a>
+      {% if e.is_group %}<a class="btn" href="/entry/members?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-users"></use></svg>Members</a>{% endif %}
+      {% if e.is_user %}<a class="btn" href="/entry/groups?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-users"></use></svg>Groups</a>{% endif %}
       <a class="btn" href="/entry/rename?dn={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-arrows-up-down-left-right"></use></svg>Rename or Move</a>
       <a class="btn" href="/entries/new?parent={{ e.dn_q }}"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-plus"></use></svg>New Child</a>
     </div>

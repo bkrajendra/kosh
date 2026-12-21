@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Review membership changes · Kosh{% endblock %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
+{% block content %}
+<div class="page-wide narrow-form">
+  <div class="page-head"><div>
+    <h1 class="title-large">Review membership changes</h1>
+    <p class="dn"><code>{{ dn }}</code></p>
+  </div></div>
+  <table class="data">
+    <thead><tr><th>Group</th><th>Change</th><th>Member</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span class="pick-label">{{ r.group_label }}</span><br><code class="pick-detail">{{ r.group_dn }}</code></td>
+        <td>{% if r.add %}<span class="op op-add">add</span>{% else %}<span class="op op-delete">remove</span>{% endif %}</td>
+        <td class="mono">{{ r.member }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="{{ path }}" class="actions actions-end">
+    <input type="hidden" name="csrf" value="{{ header.csrf }}">
+    <input type="hidden" name="dn" value="{{ dn }}">
+    <input type="hidden" name="step" value="confirm">
+    <input type="hidden" name="token" value="{{ token }}">
+    <a class="btn" href="{{ path }}?dn={{ dn_q }}">Back</a>
+    <button type="submit" class="btn btn-primary" data-busy-label="Applying…"><svg class="fa" aria-hidden="true"><use href="/static/icons.svg#fa-circle-check"></use></svg>Apply changes</button>
+  </form>
+</div>
+{% endblock %}

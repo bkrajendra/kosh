@@ -40,31 +40,22 @@ Get the latest build from **[Releases](https://github.com/bkrajendra/kosh/releas
 
 Once installed, the app offers new versions automatically when it starts. On Linux this works for the AppImage only.
 
-## Build from source
+## Build and run the desktop app locally
 
-Requires [Rust](https://rustup.rs) (stable).
-
-**Web server** (single binary, opens at http://127.0.0.1:8080):
+Requires [Rust](https://rustup.rs) (stable), Node.js, and on Linux the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
-cargo build --release
-./target/release/kosh --help
-```
-
-Or with Docker: `docker build -t kosh . && docker run --rm -p 127.0.0.1:8080:8080 kosh`
-
-**Desktop app** (also needs Node.js, plus the [Tauri prerequisites](https://tauri.app/start/prerequisites/) on Linux):
-
-```sh
-npx @tauri-apps/cli icon src-tauri/app-icon.png -o src-tauri/icons   # once
+npx @tauri-apps/cli icon src-tauri/app-icon.png -o src-tauri/icons   # once, generates the app icons
 npx @tauri-apps/cli build
 ```
 
-**Tests:**
+The installers are written to `target/release/bundle/` (`macos/Kosh.app` and `dmg/` on macOS, `msi/` and `nsis/` on Windows, `appimage/`, `deb/` and `rpm/` on Linux). Run the app from there, for example on macOS:
 
 ```sh
-cargo test
+open target/release/bundle/macos/Kosh.app
 ```
+
+To run it without building installers: `npx @tauri-apps/cli dev`
 
 ## Release
 

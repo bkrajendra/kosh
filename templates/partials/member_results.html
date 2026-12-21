@@ -1,0 +1,9 @@
+{% for r in results %}
+<label class="pick-row" data-pick-value="{{ r.value }}">
+  <input type="checkbox" name="add" value="{{ r.value }}">
+  <span class="pick-text"><span class="pick-label">{{ r.label }}</span><span class="pick-detail">{{ r.detail }}</span></span>
+  <span class="pick-action">Add</span>
+</label>
+{% endfor %}
+{% if results.is_empty() %}<p class="pick-empty">{{ empty_results }}</p>{% endif %}
+{% if truncated %}<p class="pick-empty">Showing the first {{ results.len() }} matches{% if !query.is_empty() %} for “{{ query }}”{% endif %} — type more to narrow the search.</p>{% endif %}

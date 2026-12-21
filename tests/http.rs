@@ -221,7 +221,7 @@ async fn login_page_uses_icon_sprite() {
 async fn mutations_require_csrf() {
     let app = fake_app(&[]).await;
     let cookie = login(&app).await;
-    for uri in ["/entries", "/entry/modify", "/entry/rename", "/entry/delete"] {
+    for uri in ["/entries", "/entry/modify", "/entry/rename", "/entry/delete", "/entry/members", "/entry/groups"] {
         let res = app.clone().oneshot(post_form(uri, Some(&cookie), &[("csrf", "nope"), ("dn", "cn=a,dc=x")])).await.unwrap();
         assert_eq!(res.status(), StatusCode::FORBIDDEN, "{uri}");
     }
@@ -232,7 +232,7 @@ async fn modify_confirm_without_preview_token_rejected() {
     let app = fake_app(&[]).await;
     let cookie = login(&app).await;
     let csrf = csrf_from(&body_string(app.clone().oneshot(get_with_cookie("/choose-base", &cookie)).await.unwrap()).await);
-    for uri in ["/entry/modify", "/entry/rename"] {
+    for uri in ["/entry/modify", "/entry/rename", "/entry/members", "/entry/groups"] {
         let res = app
             .clone()
             .oneshot(post_form(uri, Some(&cookie), &[("csrf", &csrf), ("dn", "cn=a,dc=x"), ("step", "confirm"), ("token", "forged")]))
@@ -246,7 +246,7 @@ async fn modify_confirm_without_preview_token_rejected() {
 #[tokio::test]
 async fn write_routes_redirect_without_session() {
     let app = fake_app(&[]).await;
-    for uri in ["/entries/new?parent=dc%3Dx", "/entry/edit?dn=dc%3Dx", "/entry/rename?dn=dc%3Dx", "/entry/delete?dn=dc%3Dx"] {
+    for uri in ["/entries/new?parent=dc%3Dx", "/entry/edit?dn=dc%3Dx", "/entry/rename?dn=dc%3Dx", "/entry/delete?dn=dc%3Dx", "/entry/members?dn=dc%3Dx", "/entry/groups?dn=dc%3Dx"] {
         assert_eq!(app.clone().oneshot(get(uri)).await.unwrap().status(), StatusCode::SEE_OTHER, "{uri}");
     }
 }

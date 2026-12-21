@@ -3,10 +3,42 @@
 (function () {
   'use strict';
 
+  // Progress bar along the top of the window: shown while a fragment loads
+  // and while the browser waits for the next page (link or form). Its CSS
+  // delays it slightly so instant responses do not flash it.
+  const progress = (() => {
+    let bar = null;
+    let pending = 0;
+    let leaving = false;
+    const sync = () => {
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'progress-bar';
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', 'Loading');
+        document.body.appendChild(bar);
+      }
+      const on = leaving || pending > 0;
+      bar.classList.toggle('is-active', on);
+      document.documentElement.toggleAttribute('aria-busy', on);
+    };
+    return {
+      start() { pending += 1; sync(); },
+      stop() { pending = Math.max(0, pending - 1); sync(); },
+      leave() { leaving = true; sync(); },
+      reset() { leaving = false; pending = 0; sync(); },
+    };
+  })();
+
   async function fragment(url) {
-    const res = await fetch(url, { headers: { 'X-Fragment': '1' }, credentials: 'same-origin' });
-    if (res.status === 401) { window.location.href = '/'; return null; }
-    return res.text();
+    progress.start();
+    try {
+      const res = await fetch(url, { headers: { 'X-Fragment': '1' }, credentials: 'same-origin' });
+      if (res.status === 401) { window.location.href = '/'; return null; }
+      return await res.text();
+    } finally {
+      progress.stop();
+    }
   }
 
   function parse(html) {
@@ -42,11 +74,21 @@
 
   async function openEntry(label, push) {
     const pane = document.getElementById('entry-pane');
-    const html = await fragment('/entry?dn=' + encodeURIComponent(label.dataset.dn));
+    const row = label.closest('.node-row');
+    pane.classList.add('is-loading');
+    pane.setAttribute('aria-busy', 'true');
+    if (row) row.classList.add('is-loading');
+    let html;
+    try {
+      html = await fragment('/entry?dn=' + encodeURIComponent(label.dataset.dn));
+    } finally {
+      pane.classList.remove('is-loading');
+      pane.removeAttribute('aria-busy');
+      if (row) row.classList.remove('is-loading');
+    }
     if (html === null) return;
     pane.replaceChildren(parse(html));
     document.querySelectorAll('.node-row.is-selected').forEach((r) => r.classList.remove('is-selected'));
-    const row = label.closest('.node-row');
     if (row) row.classList.add('is-selected');
     const refresh = document.getElementById('tree-refresh');
     if (refresh) refresh.href = label.href;
@@ -270,22 +312,91 @@
     });
   }
 
-  // Submit buttons with data-busy-label show progress while the request runs
-  // (e.g. "Connecting…" while the LDAP bind happens). Double submits are
-  // ignored; the button resets if the page comes back from the back/forward cache.
+  // Membership pages: live search for users or groups to add. Ticking a
+  // result moves it to "To add"; unticking it there drops it. Without
+  // JavaScript the Search button reloads the page with the same choices.
+  const memberSearch = document.querySelector('[data-member-search]');
+  if (memberSearch) {
+    const results = document.getElementById('member-results');
+    const selected = document.getElementById('member-selected');
+    let timer = 0;
+    let seq = 0;
+    const run = async () => {
+      const mine = ++seq;
+      results.classList.add('is-loading');
+      results.setAttribute('aria-busy', 'true');
+      try {
+        const html = await fragment(memberSearch.dataset.memberSearch + '&q=' + encodeURIComponent(memberSearch.value.trim()));
+        if (html === null || mine !== seq) return;
+        const frag = parse(html);
+        const picked = new Set(Array.from(selected.querySelectorAll('[data-pick-value]'), (r) => r.dataset.pickValue));
+        frag.querySelectorAll('[data-pick-value]').forEach((r) => { if (picked.has(r.dataset.pickValue)) r.remove(); });
+        results.replaceChildren(frag);
+      } finally {
+        if (mine === seq) {
+          results.classList.remove('is-loading');
+          results.removeAttribute('aria-busy');
+        }
+      }
+    };
+    memberSearch.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+    memberSearch.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      clearTimeout(timer);
+      run();
+    });
+    results.addEventListener('change', (ev) => {
+      const box = ev.target.closest('input[name=add]');
+      if (!box || !box.checked) return;
+      selected.appendChild(box.closest('.pick-row'));
+      selected.hidden = false;
+    });
+    selected.addEventListener('change', (ev) => {
+      const box = ev.target.closest('input[name=add]');
+      if (!box || box.checked) return;
+      box.closest('.pick-row').remove();
+      selected.hidden = !selected.querySelector('.pick-row');
+    });
+  }
+
+  // Every form submit shows progress: the progress bar, and a spinner on the
+  // button that was pressed (with its data-busy-label text, e.g. "Connecting…",
+  // if it has one). Double submits are ignored; everything resets if the page
+  // comes back from the back/forward cache.
   document.addEventListener('submit', (ev) => {
-    const btn = ev.target.querySelector('button[type=submit][data-busy-label]');
-    if (!btn) return;
-    if (btn.classList.contains('is-busy')) { ev.preventDefault(); return; }
+    const form = ev.target;
+    if (ev.defaultPrevented) return;
+    if (form.dataset.submitting) { ev.preventDefault(); return; }
+    form.dataset.submitting = '1';
+    progress.leave();
+    const btn = ev.submitter || form.querySelector('button[type=submit]');
+    if (!btn || btn.tagName !== 'BUTTON') return;
     btn.dataset.idleHtml = btn.innerHTML;
     btn.classList.add('is-busy');
     btn.setAttribute('aria-busy', 'true');
     const spin = document.createElement('span');
     spin.className = 'spinner';
     spin.setAttribute('aria-hidden', 'true');
-    btn.replaceChildren(spin, document.createTextNode(btn.dataset.busyLabel));
+    if (btn.dataset.busyLabel) btn.replaceChildren(spin, document.createTextNode(btn.dataset.busyLabel));
+    else btn.prepend(spin);
   });
+
+  // Links to other pages show the progress bar until the next page arrives.
+  // Downloads and new-tab links do not navigate away, so they are skipped.
+  document.addEventListener('click', (ev) => {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const a = ev.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const url = new URL(a.href, window.location.href);
+    if (url.origin !== window.location.origin || url.pathname === '/entry/binary') return;
+    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+    progress.leave();
+  });
+
   window.addEventListener('pageshow', () => {
+    progress.reset();
+    document.querySelectorAll('form[data-submitting]').forEach((f) => { delete f.dataset.submitting; });
     document.querySelectorAll('button.is-busy[data-idle-html]').forEach((btn) => {
       btn.innerHTML = btn.dataset.idleHtml; // our own earlier markup
       btn.classList.remove('is-busy');

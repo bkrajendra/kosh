@@ -98,6 +98,17 @@ pub fn rdn(dn: &str) -> Option<String> {
     split_rdns(dn).ok()?.into_iter().next()
 }
 
+/// The (attribute, unescaped value) pairs of the DN's first RDN, e.g.
+/// `uid=a+cn=B,ou=p` → `[("uid","a"), ("cn","B")]`. Empty for an invalid DN.
+pub fn rdn_avas(dn: &str) -> Vec<(String, String)> {
+    let Some(first) = rdn(dn) else { return vec![] };
+    split_unescaped(&first, '+')
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|ava| ava.split_once('=').map(|(a, v)| (a.trim().to_string(), unescape_value(v.trim()))))
+        .collect()
+}
+
 /// Readable label for a tree node: the unescaped value of the first AVA of the
 /// first RDN, falling back to the raw DN.
 pub fn label(dn: &str) -> String {
@@ -149,7 +160,7 @@ fn normalize(dn: &str) -> String {
         Ok(rdns) => rdns
             .iter()
             .map(|r| match r.split_once('=') {
-                Some((a, v)) => format!("{}={}", a.trim().to_lowercase(), v.trim().to_lowercase()),
+                Some((a, v)) => format!("{}={}", a.trim().to_lowercase(), unescape_value(v.trim()).to_lowercase()),
                 None => r.to_lowercase(),
             })
             .collect::<Vec<_>>()
@@ -229,5 +240,6 @@ mod tests {
     fn eq_ignore_case_normalizes() {
         assert!(eq_ignore_case("OU=People, DC=Example,dc=com", "ou=people,dc=example,dc=com"));
         assert!(!eq_ignore_case("ou=a,dc=x", "ou=b,dc=x"));
+        assert!(eq_ignore_case(r"cn=Smith\2C Alice,dc=x", r"cn=smith\, alice,dc=x"), "escapes compared by value");
     }
 }
