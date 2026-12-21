@@ -88,6 +88,7 @@ mod tests {
             naming_contexts: vec![],
             base_dn: None,
             paged_supported: false,
+            passmod_supported: false,
         }
     }
 

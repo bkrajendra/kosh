@@ -61,7 +61,9 @@
       link.setAttribute('aria-expanded', 'true');
       return;
     }
+    const row = link.closest('.node-row');
     link.classList.add('is-loading');
+    if (row) row.classList.add('is-loading');
     try {
       const html = await fragment(link.dataset.children);
       if (html === null) return;
@@ -69,6 +71,7 @@
       link.setAttribute('aria-expanded', 'true');
     } finally {
       link.classList.remove('is-loading');
+      if (row) row.classList.remove('is-loading');
     }
   }
 
@@ -78,10 +81,19 @@
     pane.classList.add('is-loading');
     pane.setAttribute('aria-busy', 'true');
     if (row) row.classList.add('is-loading');
+    const note = document.createElement('div');
+    note.className = 'pane-loading';
+    note.setAttribute('role', 'status');
+    const spin = document.createElement('span');
+    spin.className = 'spinner';
+    spin.setAttribute('aria-hidden', 'true');
+    note.append(spin, document.createTextNode('Loading ' + (label.textContent || '').trim() + '…'));
+    pane.prepend(note);
     let html;
     try {
       html = await fragment('/entry?dn=' + encodeURIComponent(label.dataset.dn));
     } finally {
+      note.remove();
       pane.classList.remove('is-loading');
       pane.removeAttribute('aria-busy');
       if (row) row.classList.remove('is-loading');
@@ -392,12 +404,21 @@
     if (url.origin !== window.location.origin || url.pathname === '/entry/binary') return;
     if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
     progress.leave();
+    if (a.classList.contains('btn') && !a.classList.contains('is-busy')) {
+      a.dataset.idleHtml = a.innerHTML;
+      a.classList.add('is-busy');
+      a.setAttribute('aria-busy', 'true');
+      const spin = document.createElement('span');
+      spin.className = 'spinner';
+      spin.setAttribute('aria-hidden', 'true');
+      a.prepend(spin);
+    }
   });
 
   window.addEventListener('pageshow', () => {
     progress.reset();
     document.querySelectorAll('form[data-submitting]').forEach((f) => { delete f.dataset.submitting; });
-    document.querySelectorAll('button.is-busy[data-idle-html]').forEach((btn) => {
+    document.querySelectorAll('.is-busy[data-idle-html]').forEach((btn) => {
       btn.innerHTML = btn.dataset.idleHtml; // our own earlier markup
       btn.classList.remove('is-busy');
       btn.removeAttribute('aria-busy');

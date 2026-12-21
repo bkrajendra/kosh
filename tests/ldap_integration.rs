@@ -297,6 +297,80 @@ mod web {
         assert!(!members.iter().any(|m| kosh::ldap::dn::eq_ignore_case(m, &user)) && !members.is_empty(), "{members:?}");
     }
 
+    /// An administrator sets a user's password; the user can then bind with it.
+    #[tokio::test]
+    async fn admin_sets_user_password() {
+        let Some(env) = ldap_env() else { return };
+        let user = format!("uid=jdoe,ou=people,{}", env.base);
+        let (app, cookie) = real_login(&env).await;
+        let csrf = csrf(&app, &cookie).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/password?dn={}", kosh::web::view::q(&user)), &cookie)).await.unwrap()).await;
+        assert!(html.contains("Password Modify") && !html.contains("name=\"current\""), "{html}");
+
+        // Mismatched confirmation: nothing is sent, nothing is echoed back.
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/password", Some(&cookie), &[("csrf", &csrf), ("dn", &user), ("new", "Typo-One-1"), ("confirm", "Typo-Two-2")]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+        let html = body_string(res).await;
+        assert!(html.contains("do not match") && !html.contains("Typo-One-1"), "{html}");
+
+        let new = "N3w-pass-for-jdoe";
+        let res = app
+            .clone()
+            .oneshot(post_form("/entry/password", Some(&cookie), &[("csrf", &csrf), ("dn", &user), ("new", new), ("confirm", new)]))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+        assert!(location(&res).contains("msg=password"));
+        let stored = values(&read(&env, &user).await.unwrap(), "userPassword");
+        assert!(stored.len() == 1 && stored[0].starts_with("{SSHA}"), "hashed by the server: {stored:?}");
+        let auth = kosh::ldap::connection::DirectBind::new(kosh::ldap::connection::LdapLimits::default());
+        use kosh::ldap::connection::Authenticator;
+        let req = kosh::ldap::connection::LoginRequest::new(&env.url, &user, new, None);
+        assert!(auth.authenticate(&req).await.is_ok(), "user can bind with the new password");
+    }
+
+    /// A user changes their own password: the current one is required and checked.
+    #[tokio::test]
+    async fn user_changes_own_password() {
+        let Some(env) = ldap_env() else { return };
+        let user = format!("uid=selfpw,ou=people,{}", env.base);
+        remove_if_present(&env, &[&user]).await;
+        {
+            let mut ldap = env.bind().await;
+            let attrs: Vec<(String, std::collections::HashSet<String>)> = vec![
+                ("objectClass".into(), ["inetOrgPerson".to_string()].into()),
+                ("uid".into(), ["selfpw".to_string()].into()),
+                ("cn".into(), ["Self Pw".to_string()].into()),
+                ("sn".into(), ["Pw".to_string()].into()),
+                ("userPassword".into(), ["Old-pass-1".to_string()].into()),
+            ];
+            ldap.add(&user, attrs).await.unwrap().success().unwrap();
+        }
+        let env_user = LdapEnv { url: env.url.clone(), bind_dn: user.clone(), password: "Old-pass-1".into(), base: env.base.clone() };
+        let (app, cookie) = real_login(&env_user).await;
+        let csrf = csrf(&app, &cookie).await;
+        let html = body_string(app.clone().oneshot(get_with_cookie(&format!("/entry/password?dn={}", kosh::web::view::q(&user)), &cookie)).await.unwrap()).await;
+        assert!(html.contains("name=\"current\""), "own password asks for the current one: {html}");
+
+        let post = |current: &'static str| {
+            post_form("/entry/password", Some(&cookie), &[("csrf", &csrf), ("dn", &user), ("current", current), ("new", "New-pass-2"), ("confirm", "New-pass-2")])
+        };
+        let res = app.clone().oneshot(post("wrong-current")).await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST, "wrong current password is refused by the server");
+        let res = app.clone().oneshot(post("Old-pass-1")).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SEE_OTHER, "{}", body_string(res).await);
+
+        use kosh::ldap::connection::Authenticator;
+        let auth = kosh::ldap::connection::DirectBind::new(kosh::ldap::connection::LdapLimits::default());
+        assert!(auth.authenticate(&kosh::ldap::connection::LoginRequest::new(&env.url, &user, "New-pass-2", None)).await.is_ok());
+        assert!(auth.authenticate(&kosh::ldap::connection::LoginRequest::new(&env.url, &user, "Old-pass-1", None)).await.is_err());
+        remove_if_present(&env, &[&user]).await;
+    }
+
     #[tokio::test]
     async fn delete_non_leaf_blocked() {
         let Some(env) = ldap_env() else { return };

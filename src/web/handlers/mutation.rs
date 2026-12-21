@@ -23,7 +23,7 @@ const EXPIRED: &str = "This confirmation has expired or was already used. Review
 const HAS_CHILDREN: &str =
     "This entry has child entries. Delete or move them first — recursive deletion is not supported.";
 const ROOT_GUARD: &str = "This is a naming-context root (or the current browse base) and cannot be deleted from this tool.";
-const PASSWORD_DEFERRED: &str = "Password attributes cannot be set here; password changes are not supported in this release.";
+const PASSWORD_DEFERRED: &str = "Password attributes cannot be edited here. Use Set password on the user's entry instead.";
 const DN_WARNING: &str = "Changing an entry's DN can break references to it elsewhere — group memberships, \
      application configuration (for example ForgeRock AM), and anything else that stores the old DN. \
      Those references are not updated by this tool.";

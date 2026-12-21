@@ -46,6 +46,27 @@ pub async fn modify_dn(
     ok(ldap.with_timeout(limits.op_timeout).modifydn(dn, new_rdn, delete_old, new_parent).await)
 }
 
+/// Set `dn`'s password. With `use_exop`, the Password Modify extended operation
+/// (RFC 3062), so the server hashes it and applies its password policy;
+/// `old` is sent when given (self-service changes). Otherwise `userPassword`
+/// is replaced with a plain Modify. The password is never logged.
+pub async fn set_password(
+    ldap: &mut Ldap,
+    limits: &LdapLimits,
+    dn: &str,
+    old: Option<&str>,
+    new: &str,
+    use_exop: bool,
+) -> Result<(), AppError> {
+    if use_exop {
+        let op = ldap3::exop::PasswordModify { user_id: Some(dn), old_pass: old, new_pass: Some(new) };
+        let r = ldap.with_timeout(limits.op_timeout).extended(op).await.map_err(AppError::from_ldap)?;
+        return if r.1.rc == 0 { Ok(()) } else { Err(AppError::from_result(&r.1)) };
+    }
+    let vals: HashSet<String> = [new.to_string()].into();
+    ok(ldap.with_timeout(limits.op_timeout).modify(dn, vec![Mod::Replace("userPassword".to_string(), vals)]).await)
+}
+
 pub async fn delete(ldap: &mut Ldap, limits: &LdapLimits, dn: &str) -> Result<(), AppError> {
     ok(ldap.with_timeout(limits.op_timeout).delete(dn).await)
 }

@@ -9,6 +9,7 @@ sizelimit 1000
 
 access to dn.base="" by * read
 access to dn.base="cn=Subschema" by * read
+access to attrs=userPassword by self write by anonymous auth by * none
 access to * by users read by * none
 
 database mdb

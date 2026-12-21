@@ -67,6 +67,8 @@ pub struct SessionInfo {
     pub naming_contexts: Vec<String>,
     pub base_dn: Option<String>,
     pub paged_supported: bool,
+    /// Root DSE lists the Password Modify extended operation.
+    pub passmod_supported: bool,
 }
 
 pub struct Session {
@@ -79,6 +81,7 @@ pub struct Session {
     pub naming_contexts: Vec<String>,
     pub base_dn: RwLock<Option<String>>,
     pub paged_supported: bool,
+    pub passmod_supported: bool,
     pub csrf: String,
     pub created: Instant,
     pub last_seen: Mutex<Instant>,
@@ -106,6 +109,7 @@ impl Session {
             naming_contexts: info.naming_contexts,
             base_dn: RwLock::new(info.base_dn),
             paged_supported: info.paged_supported,
+            passmod_supported: info.passmod_supported,
             csrf: new_token(),
             created: now,
             last_seen: Mutex::new(now),

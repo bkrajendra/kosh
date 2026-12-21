@@ -39,6 +39,7 @@ fn flash(msg: Option<&str>) -> Option<Alert> {
         "renamed" => "Entry renamed / moved. References to the old DN elsewhere are not updated automatically.",
         "deleted" => "Entry deleted.",
         "membership" => "Group membership updated.",
+        "password" => "Password changed.",
         _ => return None,
     }))
 }

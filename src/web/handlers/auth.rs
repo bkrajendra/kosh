@@ -96,6 +96,7 @@ pub async fn connect(State(state): State<AppState>, headers: HeaderMap, Form(for
         naming_contexts: authed.root_dse.naming_contexts.clone(),
         base_dn: base.clone(),
         paged_supported: authed.root_dse.supports_paging(),
+        passmod_supported: authed.root_dse.supports_password_modify(),
     };
     let session = state.sessions.insert(Session::new(Some(authed.ldap), info, Instant::now()));
     tracing::info!(%host, bind_dn = %session.bind_dn, "bind succeeded; session created");

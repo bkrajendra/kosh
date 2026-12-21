@@ -5,12 +5,15 @@ use ldap3::{Ldap, Scope, SearchEntry};
 use super::connection::LdapLimits;
 
 pub const PAGED_RESULTS_OID: &str = "1.2.840.113556.1.4.319";
+/// Password Modify extended operation (RFC 3062).
+pub const PASSWORD_MODIFY_OID: &str = "1.3.6.1.4.1.4203.1.11.1";
 
 #[derive(Debug, Clone, Default)]
 pub struct RootDse {
     pub naming_contexts: Vec<String>,
     pub default_naming_context: Option<String>,
     pub supported_controls: Vec<String>,
+    pub supported_extensions: Vec<String>,
     pub supported_ldap_versions: Vec<String>,
     pub vendor: Option<String>,
 }
@@ -18,6 +21,9 @@ pub struct RootDse {
 impl RootDse {
     pub fn supports_paging(&self) -> bool {
         self.supported_controls.iter().any(|c| c == PAGED_RESULTS_OID)
+    }
+    pub fn supports_password_modify(&self) -> bool {
+        self.supported_extensions.iter().any(|c| c == PASSWORD_MODIFY_OID)
     }
 }
 
@@ -31,6 +37,7 @@ pub async fn read_root_dse(ldap: &mut Ldap, limits: &LdapLimits) -> RootDse {
         "namingContexts",
         "defaultNamingContext",
         "supportedControl",
+        "supportedExtension",
         "supportedLDAPVersion",
         "vendorName",
         "vendorVersion",
@@ -54,6 +61,7 @@ pub async fn read_root_dse(ldap: &mut Ldap, limits: &LdapLimits) -> RootDse {
         naming_contexts: get_ci(&e, "namingContexts").into_iter().filter(|s| !s.trim().is_empty()).collect(),
         default_naming_context: get_ci(&e, "defaultNamingContext").into_iter().find(|s| !s.trim().is_empty()),
         supported_controls: get_ci(&e, "supportedControl"),
+        supported_extensions: get_ci(&e, "supportedExtension"),
         supported_ldap_versions: get_ci(&e, "supportedLDAPVersion"),
         vendor,
     }
@@ -96,5 +104,13 @@ mod tests {
         assert!(!d.supports_paging());
         d.supported_controls.push(PAGED_RESULTS_OID.into());
         assert!(d.supports_paging());
+    }
+
+    #[test]
+    fn password_modify_detected_from_supported_extension() {
+        let mut d = RootDse::default();
+        assert!(!d.supports_password_modify());
+        d.supported_extensions.push(PASSWORD_MODIFY_OID.into());
+        assert!(d.supports_password_modify());
     }
 }
